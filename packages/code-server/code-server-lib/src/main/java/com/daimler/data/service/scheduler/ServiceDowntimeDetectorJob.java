@@ -59,11 +59,11 @@ public class ServiceDowntimeDetectorJob {
     @Value("${downtime.check.harbor.url:}")
     private String harborUrl;
 
-    @Value("${downtime.check.argocd.repoServerUrl:}")
-    private String argocdRepoServerUrl;
+    // @Value("${downtime.check.argocd.repoServerUrl:}")
+    // private String argocdRepoServerUrl;
 
-    @Value("${downtime.check.argocd.controllerUrl:}")
-    private String argocdControllerUrl;
+    // @Value("${downtime.check.argocd.controllerUrl:}")
+    // private String argocdControllerUrl;
 
     @Autowired
     @Qualifier("gitCollaboratorRestTemplate")
@@ -82,7 +82,9 @@ public class ServiceDowntimeDetectorJob {
                 "SSO service is unavailable. Login and authentication may be affected."));
         runCheck("Vault", () -> checkHttpService("Vault", vaultBaseUrl, "/healthz",
                 "Vault service is unavailable. Secret management operations may fail."));
-        runCheck("ArgoCD / Cluster", this::checkArgoCd);
+        // runCheck("ArgoCD / Cluster", this::checkArgoCd);
+         runCheck("ArgoCD / Cluster", () -> checkHttpService("ArgoCD / Cluster", argoCdService.getArgocdBaseUrl(),
+                "/healthz", ARGOCD_DOWN_MESSAGE));
         runCheck("Harbor Registry", this::checkHarbor);
     }
 
@@ -120,8 +122,8 @@ public class ServiceDowntimeDetectorJob {
         String name = "ArgoCD / Cluster";
                 String[][] httpComponents = {
                 {"argocd-server", argoCdService.getArgocdBaseUrl(), "/healthz"},
-                {"argocd-repo-server", argocdRepoServerUrl, "/healthz?full=true"},
-                {"argocd-application-controller", argocdControllerUrl, "/healthz"}
+                // {"argocd-repo-server", argocdRepoServerUrl, "/healthz?full=true"},
+                // {"argocd-application-controller", argocdControllerUrl, "/healthz"}
         };
         boolean anyConfigured = false;
         for (String[] component : httpComponents) {

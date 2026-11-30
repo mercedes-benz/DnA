@@ -2775,8 +2775,23 @@ import com.daimler.data.dto.workspace.ResourceVO;
 		List<MessageDescription> warnings = new ArrayList<>();
 		GenericMessage responseMessage = new GenericMessage();
 		CodeServerWorkspaceNsql entity = workspaceCustomRepository.findById(projectOwnerId, vo.getId());
+				if (entity == null) {
+			CodeServerWorkspaceNsql byId = workspaceCustomRepository.findDataById(vo.getId());
+			if (byId != null && byId.getData() != null && byId.getData().getProjectDetails() != null
+					&& byId.getData().getProjectDetails().getProjectOwner() != null && projectOwnerId != null
+					&& projectOwnerId.equalsIgnoreCase(byId.getData().getProjectDetails().getProjectOwner().getId())) {
+				entity = byId;
+			}
+		}
+		if (entity == null) {
+			errors.add(new MessageDescription("No workspace found for given id and the user"));
+			responseMessage.setSuccess("FAILED");
+			responseMessage.setErrors(errors);
+			return responseMessage;
+		}
 		boolean isProjectOwner = false;
 		String projectName = entity.getData().getProjectDetails().getProjectName();
+		boolean oldOwnerHasWorkspace = workspaceCustomRepository.findbyProjectName(projectOwnerId, projectName) != null;
  
 		if (projectOwnerId.equalsIgnoreCase(currentUser.getId())) {
 			isProjectOwner = true;
@@ -2823,8 +2838,14 @@ import com.daimler.data.dto.workspace.ResourceVO;
 				}
 			}
 			// To add current owner as collaborator.
-			GenericMessage updateCollaboratorAsOwner = workspaceCustomRepository
-					.updateCollaboratorDetails(projectName, currentOwnerAsCollab, false);
+						GenericMessage updateCollaboratorAsOwner;
+			if (oldOwnerHasWorkspace) {
+				updateCollaboratorAsOwner = workspaceCustomRepository
+						.updateCollaboratorDetails(projectName, currentOwnerAsCollab, false);
+			} else {
+				updateCollaboratorAsOwner = new GenericMessage();
+				updateCollaboratorAsOwner.setSuccess("SUCCESS");
+			}
  
 			// To remove new owner from collaborator.
 			GenericMessage removeNewOwnerFromCollab = workspaceCustomRepository
@@ -2953,6 +2974,20 @@ import com.daimler.data.dto.workspace.ResourceVO;
 		 List<MessageDescription> warnings = new ArrayList<>();
 		 GenericMessage responseMessage = new GenericMessage();
 		 CodeServerWorkspaceNsql entity = workspaceCustomRepository.findById(userId, vo.getId());
+		 		 if (entity == null) {
+			 CodeServerWorkspaceNsql byId = workspaceCustomRepository.findDataById(vo.getId());
+			 if (byId != null && byId.getData() != null && byId.getData().getProjectDetails() != null
+					 && byId.getData().getProjectDetails().getProjectOwner() != null && userId != null
+					 && userId.equalsIgnoreCase(byId.getData().getProjectDetails().getProjectOwner().getId())) {
+				 entity = byId;
+			 }
+		 }
+		 if (entity == null) {
+			 errors.add(new MessageDescription("No workspace found for given id and the user"));
+			 responseMessage.setSuccess("FAILED");
+			 responseMessage.setErrors(errors);
+			 return responseMessage;
+		 }
 		 boolean isProjectOwner = false;
 		 boolean isAdmin = false;
 		 if (vo.getProjectDetails().getRecipeDetails().getRecipeId().name().toLowerCase().startsWith("public") 
