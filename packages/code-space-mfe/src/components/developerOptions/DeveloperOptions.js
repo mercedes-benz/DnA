@@ -389,6 +389,7 @@ const DeveloperOptions = () => {
                         <td className={classNames('wrap-text')}>{index + 1}</td>
                         <td className={classNames('wrap-text')}>
                           <code>cs_pat_…****{token.displaySuffix}</code><small className={Styles.version}>v{token.version}</small>
+                          {token.comment && <small className={Styles.commentRow}>{`Comment: ${token.comment}`}</small>}
                         </td>
                         <td className={classNames('wrap-text')}>
                           <ul className={Styles.filterWrapper}>
@@ -449,11 +450,6 @@ const DeveloperOptions = () => {
                           )}
                         </td>
                       </tr>
-                      {token.comment && (
-                        <tr className={classNames('data-row')}>
-                          <td className={Styles.commentRow} colSpan="7">{`Comment: ${token.comment}`}</td>
-                        </tr>
-                      )}
                     </React.Fragment>
                   ))}
                 </tbody>
