@@ -141,6 +141,8 @@ import io.swagger.annotations.ApiResponse;
 import io.swagger.annotations.ApiResponses;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 
  @RestController
  @Api(value = "Workspace API", tags = { "code-server" })
@@ -165,6 +167,9 @@ import org.springframework.beans.factory.annotation.Value;
 
 	 @Autowired
 	private WorkspaceCustomRepository workspaceCustomRepository;
+
+	@PersistenceContext
+	private EntityManager entityManager;
 
 	@Autowired
 	private CodeServerClient client;
@@ -822,8 +827,11 @@ import org.springframework.beans.factory.annotation.Value;
  
 		 String projectName = vo.getProjectDetails().getProjectName();
 		 String ownerId = vo.getProjectDetails().getProjectOwner().getId();
-		 if (vo.getWorkspaceOwner() == null || !ownerId.equalsIgnoreCase(vo.getWorkspaceOwner().getId())) {
-			 vo = service.getByProjectName(ownerId, projectName);
+		 CodeServerWorkspaceVO ownerVo = service.getByProjectName(ownerId, projectName);
+		 if (ownerVo != null && ownerVo.getWorkspaceId() != null) {
+			 vo = ownerVo;
+		 } else if (!isCodespaceAdmin) {
+			 vo = null;
 		 }
 		 if (vo == null || vo.getWorkspaceId() == null || vo.getProjectDetails() == null) {
 			 GenericMessage errorMessage = new GenericMessage();
@@ -904,8 +912,10 @@ import org.springframework.beans.factory.annotation.Value;
 				 return new ResponseEntity<>(addResponse, HttpStatus.BAD_REQUEST);
 			 }
 
-			 vo = service.getByProjectName(ownerId, projectName);
-			 if (vo == null || vo.getWorkspaceId() == null || vo.getProjectDetails() == null) {
+			 	entityManager.clear();
+				CodeServerWorkspaceNsql reloaded = workspaceCustomRepository.findDataById(vo.getId());
+				vo = reloaded != null ? workspaceAssembler.toVo(reloaded) : null;
+				if (vo == null || vo.getWorkspaceId() == null || vo.getProjectDetails() == null) {
 				 GenericMessage errorMessage = new GenericMessage();
 				 errorMessage.setSuccess("FAILED");
 				 errorMessage.addErrors(new MessageDescription("Failed to add the user as collaborator."));
