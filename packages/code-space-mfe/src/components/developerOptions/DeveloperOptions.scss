@@ -142,7 +142,7 @@
   display: inline-block;
   width: auto;
   border: 1px solid #697582;
-  border-radius: 25px;
+  border-radius: 4px;
   color: #99a5b3;
   padding: 4px 12px;
   font-size: var(--font-size-small);
@@ -219,10 +219,20 @@
   margin-top: 4px;
 }
 
+.commentTableRow {
+  border-top: none !important;
+
+  td {
+    border-top: none !important;
+    padding-top: 0 !important;
+  }
+}
+
 .commentRow {
   color: #e6c84a;
-  display: block;
-  margin-top: 4px;
+  padding: 0 12px 10px;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .modalContent {
