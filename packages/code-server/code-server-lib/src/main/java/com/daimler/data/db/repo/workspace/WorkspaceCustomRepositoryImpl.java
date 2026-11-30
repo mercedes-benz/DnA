@@ -1697,7 +1697,7 @@ public class WorkspaceCustomRepositoryImpl extends CommonDataRepositoryImpl<Code
 				"select project_name, project_owner, owner_workspace_id, workspace_count, exempt_int, exempt_prod from ( "
 						+ "select jsonb_extract_path_text(data,'projectDetails','projectName') as project_name, "
 						+ "max(jsonb_extract_path_text(data,'projectDetails','projectOwner')) as project_owner, "
-						+ "max(case when lower(jsonb_extract_path_text(data,'workspaceOwner','id')) = lower(jsonb_extract_path_text(data,'projectDetails','projectOwner','id')) then id end) as owner_workspace_id, "
+						+ "coalesce(max(case when lower(jsonb_extract_path_text(data,'workspaceOwner','id')) = lower(jsonb_extract_path_text(data,'projectDetails','projectOwner','id')) then id end), max(id)) as owner_workspace_id, "
 						+ "count(*) as workspace_count, "
 						+ "bool_or(lower(coalesce(jsonb_extract_path_text(data,'projectDetails','resourceCapExemptInt'),'false')) = 'true') as exempt_int, "
 						+ "bool_or(lower(coalesce(jsonb_extract_path_text(data,'projectDetails','resourceCapExemptProd'),'false')) = 'true') as exempt_prod "
