@@ -34,6 +34,7 @@
   button {
     background: none;
     border: none;
+    box-shadow: none;
     color: #c0c8d0;
     height: auto;
     margin: 0px;
@@ -48,7 +49,12 @@
       color: #c0c8d0;
     }
 
-    &:hover {
+    &:hover,
+    &:focus,
+    &:active {
+      background: none;
+      border: none;
+      box-shadow: none;
       color: #00adef;
     }
   }
@@ -117,25 +123,30 @@
 }
 
 .filterWrapper {
-  ul {
-    padding: 0;
-    margin: 0;
+  display: block;
+  padding: 0;
+  margin: 0;
+  list-style: none;
 
-    li {
-      list-style: none;
-      float: left;
-      width: max-content;
-      margin: 5px;
-    }
+  li {
+    list-style: none;
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
+    white-space: nowrap;
+    margin: 3px;
   }
 }
 
 .tagItem {
+  display: inline-block;
+  width: auto;
   border: 1px solid #697582;
   border-radius: 25px;
   color: #99a5b3;
-  padding: 7px 17px;
+  padding: 4px 12px;
   font-size: var(--font-size-small);
+  white-space: nowrap;
 
   &:hover {
     border-color: #00adef;
@@ -171,9 +182,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 38px;
-  min-height: 38px;
+  width: auto;
   height: auto;
+  min-width: unset;
+  min-height: unset;
   margin: 0 auto;
 
   i:not(.deleteIcon) {
@@ -190,13 +202,14 @@
 }
 
 .deleteIcon.deleteIcon {
-  font-size: calc(var(--font-size-icon-small) + 24px) !important;
+  font-size: var(--font-size-icon-small) !important;
 }
 
 .permissionChip {
   border: 1px solid #99a5b3;
   border-radius: 12px;
   display: inline-block;
+  width: auto;
   padding: 2px 8px;
   white-space: nowrap;
 }
@@ -208,8 +221,8 @@
 
 .commentRow {
   color: #e6c84a;
-  min-height: 18px;
-  padding: 8px 12px 0;
+  display: block;
+  margin-top: 4px;
 }
 
 .modalContent {
