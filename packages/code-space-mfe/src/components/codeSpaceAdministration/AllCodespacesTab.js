@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import React, { useEffect, useState } from 'react';
 import Styles from './all-codespaces-tab.scss';
-import AddUser from 'dna-container/AddUser';
+import TeamSearch from 'dna-container/TeamSearch';
 import ConfirmModal from 'dna-container/ConfirmModal';
 import Modal from 'dna-container/Modal';
 import Pagination from 'dna-container/Pagination';
@@ -31,6 +31,8 @@ const AllCodespacesTab = () => {
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isTransferring, setIsTransferring] = useState(false);
+  const [userSearchTerm, setUserSearchTerm] = useState('');
+  const [showUserDetails, setShowUserDetails] = useState(false);
 
   const getProjects = () => {
     ProgressIndicator.show();
@@ -74,16 +76,24 @@ const AllCodespacesTab = () => {
     setShowConfirmModal(false);
     setSelectedProject(null);
     setSelectedUser(null);
+    setUserSearchTerm('');
+    setShowUserDetails(false);
   };
 
   const onTransferClick = (project) => {
     setSelectedProject(project);
     setSelectedUser(null);
     setShowTransferModal(true);
+    setUserSearchTerm('');
+    setShowUserDetails(false);
   };
 
-  const getCollabarators = (collaborator) => {
+    const onUserSelected = (collaborator) => {
     if (!collaborator?.shortId) {
+      return;
+    }
+    if (collaborator.shortId.toLowerCase() === selectedProject?.projectOwner?.id?.toLowerCase()) {
+      Notification.show(`${getUserName(collaborator)} is already the owner of this codespace.`, 'alert');
       return;
     }
     setSelectedUser({
@@ -97,6 +107,7 @@ const AllCodespacesTab = () => {
       isAdmin: false,
       isApprover: false,
     });
+    setShowConfirmModal(true);
   };
 
   const transferOwnership = () => {
@@ -223,22 +234,17 @@ const AllCodespacesTab = () => {
             <p>
               Current owner: <strong>{getUserName(selectedProject?.projectOwner)}</strong>
             </p>
-            <div className={Styles.userPicker}>
-              <AddUser getCollabarators={getCollabarators} dagId={''} isRequired={false} isUserprivilegeSearch={false} />
+                        <div className={Styles.userPicker}>
+              <TeamSearch
+                label={<>Find new owner<sup>*</sup></>}
+                onAddTeamMember={onUserSelected}
+                btnText="Transfer"
+                searchTerm={userSearchTerm}
+                setSearchTerm={setUserSearchTerm}
+                showUserDetails={showUserDetails}
+                setShowUserDetails={setShowUserDetails}
+              />
             </div>
-            {selectedUser && (
-              <div className={Styles.selectedUser}>
-                Selected user: <strong>{getUserName(selectedUser)}</strong>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={!selectedProject?.ownerWorkspaceId || isTransferring}
-                  onClick={() => setShowConfirmModal(true)}
-                >
-                  Transfer
-                </button>
-              </div>
-            )}
           </div>
         }
         onCancel={closeTransferModal}

@@ -44,11 +44,7 @@
 }
 
 .userPicker {
-  margin: 20px 0;
-}
-
-.selectedUser {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+  position: relative;
+  min-height: 190px;
+  margin: 20px 0 0;
 }

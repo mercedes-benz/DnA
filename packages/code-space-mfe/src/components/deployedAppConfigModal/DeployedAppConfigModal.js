@@ -36,6 +36,13 @@ const DeployedAppConfigModal = (props) => {
   const [clientIdError, setClientIdError] = useState('');
   const [clientSecretError, setClientSecretError] = useState('');
   const [redirectUriError, setRedirectUriError] = useState('');
+  const copyRedirectUri = () => {
+    if (!redirectUri) return;
+    navigator.clipboard
+      .writeText(redirectUri)
+      .then(() => Notification.show('Redirect Uri copied to clipboard.'))
+      .catch(() => Notification.show('Unable to copy Redirect Uri.', 'alert'));
+  };
 
   // const [disableIAM, setDisableIAM] = useState(true);
   const [resetRequired, setResetRequired] = useState(false);
@@ -337,10 +344,7 @@ const DeployedAppConfigModal = (props) => {
       formValid = false;
       setClientIdError('*Missing Entry');
     }
-    if (secureWithIAMValidation && clientSecret.length === 0) {
-      formValid = false;
-      setClientSecretError('*Missing Entry');
-    }
+    if (secureWithIAMValidation && clientSecret.length === 0) formValid = false;
     if ((secureWithIAMValidation || secureWithDnaValidation) && isUiRecipe && redirectUri.length === 0) {
       formValid = false;
       setRedirectUriError('*Missing Entry');
@@ -853,24 +857,31 @@ const DeployedAppConfigModal = (props) => {
                 )}
                   {isUiRecipe && (
                     <div className={classNames(Styles.align, Styles.redirectRow)}>
-                      <TextBox
-                        type="text"
-                        label={'Redirect Uri'}
-                        placeholder={`eg:${envUrl}/${props?.projectName.toLowerCase()}/${props?.isStaging ? 'int' : 'prod'}/cb`}
-                        value={redirectUri}
-                        required={isUiRecipe}
-                        errorText={redirectUriError}
-                        maxLength={200}
-                        onChange={(e) => {
-                          setRedirectUri(e.currentTarget.value);
-                          setRedirectUriError('');
-                        }}
-                      />
-                      <div>
-                        <i
-                          className="icon mbc-icon info"
-                          tooltip-data="Note: Make sure the Redirect Url is part of the Client Id OIDC Service Config Redirect URI(s)"
-                        />{' '}
+                      <div className={classNames('input-field-group include-error', redirectUriError && 'error')}>
+                        <label htmlFor="redirectUri" className="input-label">
+                          Redirect Uri <sup>*</sup>
+                        </label>
+                        <div className={Styles.copyFieldWrapper}>
+                          <div className={Styles.copyField}>
+                            <input
+                              className={classNames('input-field', Styles.readOnlyField)}
+                              type="text"
+                              id="redirectUri"
+                              value={redirectUri}
+                              readOnly
+                            />
+                            <i
+                              className={classNames('icon mbc-icon copy', Styles.copyIcon)}
+                              tooltip-data="Copy Redirect Uri"
+                              onClick={copyRedirectUri}
+                            />
+                          </div>
+                          <i
+                            className={classNames('icon mbc-icon info', Styles.infoIcon)}
+                            tooltip-data="Note: Make sure the Redirect Url is part of the Client Id OIDC Service Config Redirect URI(s)"
+                          />
+                        </div>
+                        {redirectUriError && <span className="error-message">{redirectUriError}</span>}
                       </div>
                     </div>
                   )}

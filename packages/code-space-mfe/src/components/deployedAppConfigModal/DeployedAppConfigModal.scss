@@ -134,15 +134,47 @@
     }
 
     .redirectRow {
-      display: flex;
-      align-items: center;
       margin-top: 15px;
 
       >div:first-child {
+        max-width: 640px;
+      }
+
+      .copyFieldWrapper {
+        display: flex;
+        align-items: center;
+      }
+
+      .copyField {
+        position: relative;
         flex: 1;
       }
 
-      >div:last-child {
+      .readOnlyField {
+        cursor: default;
+        padding-right: 45px;
+      }
+
+      .copyIcon,
+      .infoIcon {
+        line-height: 1;
+      }
+
+      .copyIcon {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 18px;
+        color: #697582;
+        cursor: pointer;
+
+        &:hover {
+          color: #00adef;
+        }
+      }
+
+      .infoIcon {
         margin-left: 10px;
       }
     }
