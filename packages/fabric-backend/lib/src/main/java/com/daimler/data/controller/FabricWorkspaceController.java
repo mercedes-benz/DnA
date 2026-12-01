@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -890,6 +891,16 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 			}
 			List<RolesVO> roleList = roleRequestVO.getData().getRoleList();
 			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+			Set<String> roleIds = new HashSet<>();
+
+			if(roleRequestVO.getUserId() != null && !roleRequestVO.getUserId().isEmpty()){
+				log.info("user : " +userInfo.getId() + " is trying to raise an access request onbehalf of the different user's to the workspace Id: " + id + " for the users: " + roleRequestVO.getUserId().toString());
+				roleIds.addAll(roleRequestVO.getUserId());
+			} else {
+				log.info("user : " + userInfo.getId() + " is trying to raise an access request for the workspace Id: " + id);
+				roleIds.add(userInfo.getId());
+			}
+
 			for(RolesVO role : roleList){
 
 				LocalDate validFrom = LocalDate.parse(role.getValidFrom(), formatter);
@@ -902,21 +913,27 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 					log.error("Failed to request roles for the user,  validTo date must be after validFrom date. Bad Request");
 					return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
 				}
-				response = service.requestRoles(roleRequestVO, userInfo.getId());
-				if (response != null && "SUCCESS".equalsIgnoreCase(response.getSuccess())) {
-					log.info("Successfully requested roles for user {}, Fabric workspace {} ", userInfo.getId(), id);
-					return new ResponseEntity<>(response, HttpStatus.OK);
-				} else {
-					log.error("Failed to request roles for user {}, Fabric workspace {}. Response: {}", userInfo.getId(), id, response);
-					errors.add(new MessageDescription("Failed to request role. Please contact the role owner or request this role directly in Alice."));
-					response.setErrors(errors);
-					response.setSuccess("FAILED");
-					return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-				}
+				for(String userId : roleIds){
+					GenericMessage currentResponse = service.requestRoles(roleRequestVO, userId);
 
+					response.getErrors().addAll(currentResponse.getErrors());
+					response.getWarnings().addAll(currentResponse.getWarnings());
+					if(currentResponse != null && !"SUCCESS".equalsIgnoreCase(currentResponse.getSuccess())){
+						response.setSuccess(currentResponse.getSuccess());
+					}
+				}
 			}
 
-
+			if (response != null && "SUCCESS".equalsIgnoreCase(response.getSuccess())) {
+				log.info("Successfully requested roles for user {}, Fabric workspace {} ", userInfo.getId(), id);
+				return new ResponseEntity<>(response, HttpStatus.OK);
+			} else {
+				log.error("Failed to request roles for user {}, Fabric workspace {}. Response: {}", userInfo.getId(), id, response);
+				errors.add(new MessageDescription("Failed to request role. Please contact the role owner or request this role directly in Alice."));
+				response.setErrors(errors);
+				response.setSuccess("FAILED");
+				return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+			}
 		}catch(Exception e){
 			errors.add(new MessageDescription("Failed to request roles for the user  with exception " + e.getMessage()));
 				response.setErrors(errors);
@@ -925,8 +942,6 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 				log.error("Failed to request role  for user {}, Fabric workspace {} with exception {} ",id,userInfo.getId(),e.getMessage());
 				return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
 		}
-		return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
-		
 	}
 
 	@Override

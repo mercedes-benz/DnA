@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.HttpClientErrorException;
 import org.openmetadata.client.model.*;
 
 import com.daimler.data.api.fabricCatalogManagement.FabricCatalogManagementApi;
@@ -784,6 +785,9 @@ public class FabricCatalogManagementController implements FabricCatalogManagemen
             errorResponse.setStatus("error");
             errorResponse.setErrorCode(MirroredCatalogErrorResponseVO.ErrorCodeEnum.INTERNAL_ERROR);
             errorResponse.setMessage(e.getMessage());
+            if(e.getCause() instanceof HttpClientErrorException.Conflict){
+                return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+            }
             return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
