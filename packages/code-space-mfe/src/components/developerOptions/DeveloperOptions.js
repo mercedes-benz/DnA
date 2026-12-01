@@ -385,29 +385,31 @@ const DeveloperOptions = () => {
                 <tbody>
                   {tokens.map((token, index) => (
                     <React.Fragment key={token.version}>
-                      <tr className={classNames('data-row')}>
+                      <tr className={classNames('data-row', token.comment && Styles.noBottomBorder)}>
                         <td className={classNames('wrap-text')}>{index + 1}</td>
                         <td className={classNames('wrap-text')}>
                           <code>cs_pat_…****{token.displaySuffix}</code><small className={Styles.version}>v{token.version}</small>
                         </td>
                         <td className={classNames('wrap-text')}>
-                          <ul className={Styles.filterWrapper}>
+                          <div className={Styles.tagColumn}>
                             {(token.codeSpaces || []).slice(0, 3).map((codeSpaceName, idx) => (
-                              <li key={idx} className={Styles.tagItem}>{codeSpaceName}</li>
+                              <div key={idx} className="chips read-only">
+                                <label className="name">{codeSpaceName}</label>
+                              </div>
                             ))}
                             {(token.codeSpaces || []).length > 3 && (
-                              <li
-                                className={Styles.threeDots}
+                              <span
+                                className={Styles.moreTrigger}
                                 onClick={(event) => {
                                   event.stopPropagation();
                                   setModalCodespaces(token.codeSpaces);
                                   setShowCodespaceModal(true);
                                 }}
                               >
-                                more...
-                              </li>
+                                +{(token.codeSpaces || []).length - 3} more
+                              </span>
                             )}
-                          </ul>
+                          </div>
                         </td>
                         <td className={classNames('wrap-text')}>
                           <div className={Styles.permissionChips}>
@@ -530,14 +532,13 @@ const DeveloperOptions = () => {
           show={showCodespaceModal}
           scrollableContent={true}
           content={(
-            <>
-              <hr className="divider" />
-              <ul className={Styles.filterWrapper}>
-                {modalCodespaces.map((name, idx) => (
-                  <li key={idx} className={Styles.tagItem}>{name}</li>
-                ))}
-              </ul>
-            </>
+            <div className={Styles.tagColumn}>
+              {modalCodespaces.map((name, idx) => (
+                <div key={idx} className="chips read-only">
+                  <label className="name">{name}</label>
+                </div>
+              ))}
+            </div>
           )}
           onCancel={() => setShowCodespaceModal(false)}
         />

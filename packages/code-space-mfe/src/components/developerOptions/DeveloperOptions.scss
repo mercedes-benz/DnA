@@ -138,6 +138,23 @@
   }
 }
 
+.tagColumn {
+  display: inline-flex;
+  flex-wrap: wrap;
+
+  > div {
+    margin: 5px 5px 5px 0;
+  }
+}
+
+.moreTrigger {
+  color: #00adef;
+  cursor: pointer;
+  font-size: var(--font-size-small);
+  align-self: center;
+  margin-left: 5px;
+}
+
 .tagItem {
   display: inline-block;
   width: auto;
@@ -225,6 +242,12 @@
   td {
     border-top: none !important;
     padding-top: 0 !important;
+  }
+}
+
+.noBottomBorder {
+  td {
+    border-bottom: none !important;
   }
 }
 
