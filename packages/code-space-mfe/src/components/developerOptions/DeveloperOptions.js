@@ -5,6 +5,7 @@ import { useHistory } from 'react-router-dom';
 import Caption from 'dna-container/Caption';
 import Modal from 'dna-container/Modal';
 import Tags from 'dna-container/Tags';
+import TextBox from 'dna-container/TextBox';
 import { Notification, ProgressIndicator } from '../../common/modules/uilab/bundle/js/uilab.bundle';
 import { CodeSpaceApiClient } from '../../apis/codespace.api';
 import { regionalDateAndTimeConversionSolution } from '../../Utility/utils';
@@ -272,15 +273,18 @@ const DeveloperOptions = () => {
       </fieldset>
       {validationError && <p className={Styles.validationError} role="alert">{validationError}</p>}
       <div className="input-field-group area">
-        <label className="input-label" htmlFor="pat-comment">Comment (optional), Max length : 200</label>
+        <label className="input-label" htmlFor="pat-comment">Comment (optional), Max length : 50</label>
         <textarea
           id="pat-comment"
           className="input-field-area"
           value={comment}
-          maxLength={200}
+          maxLength={50}
           onChange={(event) => setComment(event.target.value)}
           rows="1"
         />
+        <span style={{ fontSize: 'var(--font-size-smallest)', color: '#697582' }}>
+          {comment.length}/50
+        </span>
       </div>
       <div className={Styles.modalActions}>
         <button className="btn btn-primary" type="button" onClick={closeCreateModal} disabled={pending}>Cancel</button>
@@ -336,7 +340,7 @@ const DeveloperOptions = () => {
                 <thead>
                   <tr className={classNames('header-row', Styles.tableTitle)}>
                     <th>
-                      <label>S.No.</label>
+                      <label>Version No.</label>
                     </th>
                     <th onClick={() => sortByColumn('displaySuffix', sortBy.nextSortType)}>
                       <label
@@ -386,9 +390,9 @@ const DeveloperOptions = () => {
                   {tokens.map((token, index) => (
                     <React.Fragment key={token.version}>
                       <tr className={classNames('data-row', token.comment && Styles.noBottomBorder)}>
-                        <td className={classNames('wrap-text')}>{index + 1}</td>
+                        <td className={classNames('wrap-text')}>v{token.version}</td>
                         <td className={classNames('wrap-text')}>
-                          <code>cs_pat_…****{token.displaySuffix}</code><small className={Styles.version}>v{token.version}</small>
+                          <code>cs_pat_…****{token.displaySuffix}</code>
                         </td>
                         <td className={classNames('wrap-text')}>
                           <div className={Styles.tagColumn}>
@@ -438,7 +442,7 @@ const DeveloperOptions = () => {
                             </button>
                           ) : (
                             <button
-                              className="btn btn-secondary"
+                              className={Styles.revokeBtn}
                               type="button"
                               disabled={pending}
                               onClick={() => {
@@ -490,7 +494,15 @@ const DeveloperOptions = () => {
                 </button>
               </header>
               <p>Copy this token now. It will not be shown again.</p>
-              <input className={Styles.tokenInput} type="text" readOnly value={revealedToken} onFocus={(event) => event.target.select()} />
+              <TextBox
+                type="text"
+                controlId="copyTokenInput"
+                labelId="copyTokenLabel"
+                label="Your Token"
+                value={revealedToken}
+                readOnly={true}
+                placeholder=""
+              />
               <div className={Styles.modalActions}>
                 <button className="btn btn-primary" type="button" onClick={closeRevealModal}>Close</button>
                 <button className="btn btn-tertiary" type="button" onClick={copyToken}>Copy</button>
