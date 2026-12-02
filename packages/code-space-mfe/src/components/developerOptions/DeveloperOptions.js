@@ -399,10 +399,13 @@ const DeveloperOptions = () => {
                 <tbody>
                   {tokens.map((token) => (
                     <React.Fragment key={token.version}>
-                      <tr className={classNames('data-row', token.comment && Styles.noBottomBorder)}>
+                      <tr className={classNames('data-row')}>
                         <td className={classNames('wrap-text')}>v{token.version}</td>
                         <td className={classNames('wrap-text')}>
                           <code>cs_pat_…****{token.displaySuffix}</code>
+                          {token.comment && (
+                            <div className={Styles.commentRow}>{`Comment: ${token.comment}`}</div>
+                          )}
                         </td>
                         <td className={classNames('wrap-text')}>
                           <div className={Styles.tagColumn}>
@@ -465,13 +468,6 @@ const DeveloperOptions = () => {
                           )}
                         </td>
                       </tr>
-                      {token.comment && (
-                        <tr className={classNames('data-row', Styles.commentTableRow)}>
-                          <td />
-                          <td className={Styles.commentRow} colSpan="2">{`Comment: ${token.comment}`}</td>
-                          <td colSpan="4" />
-                        </tr>
-                      )}
                     </React.Fragment>
                   ))}
                 </tbody>
