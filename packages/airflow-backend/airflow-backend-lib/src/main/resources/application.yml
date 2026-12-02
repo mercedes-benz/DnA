@@ -1,7 +1,8 @@
 spring:
+  mvc.pathmatch.matching-strategy: ant_path_matcher
   application:
     name: dna-airflow-backend
-    version: 3.2.6
+    version: 3.2.7
   profile:
     active: production
   flyway:

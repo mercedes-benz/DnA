@@ -1,7 +1,7 @@
 spring:
   application:
     name: dna-storage-service
-    version: 3.3.2
+    version: 3.3.3
   profile:
     active: production
   cache:
@@ -84,6 +84,8 @@ spring:
   
   # Spring MVC timeout 
   mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
     async:
       request-timeout : 600000
 
