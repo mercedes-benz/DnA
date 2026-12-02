@@ -387,7 +387,7 @@ const DeveloperOptions = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {tokens.map((token, index) => (
+                  {tokens.map((token) => (
                     <React.Fragment key={token.version}>
                       <tr className={classNames('data-row', token.comment && Styles.noBottomBorder)}>
                         <td className={classNames('wrap-text')}>v{token.version}</td>
