@@ -1,6 +1,6 @@
 buildscript {
     ext {
-        springBootVersion = "2.6.6"
+        springBootVersion = "2.7.18"
         releaseVersion = "1.0.0"
     }
     repositories {
@@ -206,7 +206,7 @@ sourceSets {
 
 dependencies {
 
-	implementation group: 'org.springframework.boot', name: 'spring-boot-starter-actuator', version: '2.4.0'
+	implementation group: 'org.springframework.boot', name: 'spring-boot-starter-actuator'
 
     implementation group: 'org.json', name: 'json', version: '20190722'
 
@@ -228,13 +228,12 @@ dependencies {
     
     implementation group: 'org.flywaydb', name: 'flyway-core', version: '8.4.2'
 
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa', version: '2.5.0'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa'
 
     implementation group: 'org.postgresql', name: 'postgresql', version: '42.2.20'
 
     implementation('org.springframework.boot:spring-boot-starter-web')
     
-	implementation('org.apache.tomcat.embed:tomcat-embed-jasper:10.0.5')
 
     implementation group: 'io.springfox', name: 'springfox-swagger2', version: '3.0.0'
 	

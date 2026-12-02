@@ -1,6 +1,6 @@
 buildscript {
     ext {
-        springBootVersion = "2.6.6"
+        springBootVersion = "2.7.18"
         releaseVersion = "2.0.0"
     }
     repositories {
@@ -897,7 +897,7 @@ dependencies {
     implementation group: 'cglib', name: 'cglib-nodep', version: '3.3.0'
 
 	// https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-data-jpa
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa', version: '2.5.0'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa'
 
     implementation group: 'com.vladmihalcea', name: 'hibernate-types-52', version: '2.9.2'
 
@@ -909,7 +909,6 @@ dependencies {
     implementation('org.springframework.boot:spring-boot-starter-web')
     // implementation('org.springframework.boot:spring-boot-starter-security')
     //implementation('org.apache.tomcat.embed:tomcat-embed-jasper:8.0.47')
-	implementation('org.apache.tomcat.embed:tomcat-embed-jasper:10.0.5')
 
 	// https://mvnrepository.com/artifact/io.springfox/springfox-swagger2
     implementation group: 'io.springfox', name: 'springfox-swagger2', version: '3.0.0'
@@ -956,7 +955,7 @@ dependencies {
 	
 
 	//2nd level caching dependency 
-	implementation 'org.springframework.boot:spring-boot-starter-cache:2.4.3'
+	implementation 'org.springframework.boot:spring-boot-starter-cache'
     implementation group: 'net.sf.ehcache', name: 'ehcache', version: '2.10.4'
 
     testImplementation(group: 'org.springframework.boot', name: 'spring-boot-starter-test', version: "${springBootVersion}") {

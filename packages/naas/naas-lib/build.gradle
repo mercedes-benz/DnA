@@ -1,6 +1,6 @@
 buildscript {
     ext {
-        springBootVersion = "2.7.0"
+        springBootVersion = "2.7.18"
         releaseVersion = "1.0.0"
     }
     repositories {
@@ -93,11 +93,11 @@ sourceSets {
 
 dependencies {
     implementation group: 'org.yaml', name: 'snakeyaml', version: '1.30'
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-actuator', version: '2.4.0'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-actuator'
 	
 	//2nd level caching dependency 
-	implementation group: 'org.springframework.boot', name: 'spring-boot-starter-cache', version: '2.7.2'
-    	implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-redis', version: '2.7.2'
+	implementation group: 'org.springframework.boot', name: 'spring-boot-starter-cache'
+	    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-redis'
 
 
 	implementation group: 'org.springframework.cloud', name: 'spring-cloud-stream', version: '3.2.4'
@@ -119,12 +119,11 @@ dependencies {
     implementation 'io.swagger:swagger-annotations:1.6.2'
     swaggerCodegen 'io.swagger:swagger-codegen-cli:2.4.10'
 
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa', version: '2.5.0'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jpa'
     implementation group: 'com.vladmihalcea', name: 'hibernate-types-52', version: '2.9.2'
     implementation group: 'org.postgresql', name: 'postgresql', version: '42.2.20'
     
     implementation('org.springframework.boot:spring-boot-starter-web')
-	implementation('org.apache.tomcat.embed:tomcat-embed-jasper:10.0.5')
 	
     implementation group: 'io.springfox', name: 'springfox-swagger2', version: '3.0.0'
     implementation('io.springfox:springfox-swagger-ui:2.9.2')
@@ -138,7 +137,7 @@ dependencies {
 	
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	
-	implementation group: 'org.springframework.boot', name: 'spring-boot-starter-mail', version: '2.5.5'
+	implementation group: 'org.springframework.boot', name: 'spring-boot-starter-mail'
 	
 	// https://mvnrepository.com/artifact/org.springframework.cloud/spring-cloud-starter-vault-config
 	//implementation group: 'org.springframework.cloud', name: 'spring-cloud-starter-vault-config', version: '3.0.3'
