@@ -872,7 +872,6 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 		List<MessageDescription> warnings = new ArrayList<>();
 		response.setErrors(errors);
 		response.setWarnings(warnings);
-		response.setSuccess("SUCCESS");
 		UserInfo userInfo = this.userStore.getUserInfo();
 		try{
 
@@ -894,16 +893,17 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 			}
 			List<RolesVO> roleList = roleRequestVO.getData().getRoleList();
 			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-			Set<String> roleIds = new HashSet<>();
+			Set<String> userIds = new HashSet<>();
 
 			if(roleRequestVO.getUserId() != null && !roleRequestVO.getUserId().isEmpty()){
 				log.info("user : " +userInfo.getId() + " is trying to raise an access request onbehalf of the different user's to the workspace Id: " + id + " for the users: " + roleRequestVO.getUserId().toString());
-				roleIds.addAll(roleRequestVO.getUserId());
+				userIds.addAll(roleRequestVO.getUserId());
 			} else {
 				log.info("user : " + userInfo.getId() + " is trying to raise an access request for the workspace Id: " + id);
-				roleIds.add(userInfo.getId());
+				userIds.add(userInfo.getId());
 			}
 
+			response.setSuccess("SUCCESS");
 			for(RolesVO role : roleList){
 
 				LocalDate validFrom = LocalDate.parse(role.getValidFrom(), formatter);
@@ -916,7 +916,7 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 					log.error("Failed to request roles for the user,  validTo date must be after validFrom date. Bad Request");
 					return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
 				}
-				for(String userId : roleIds){
+				for(String userId : userIds){
 					GenericMessage currentResponse = service.requestRoles(roleRequestVO, userId);
 
 					response.getErrors().addAll(currentResponse.getErrors());
