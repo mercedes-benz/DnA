@@ -272,15 +272,15 @@ const DeveloperOptions = () => {
         ))}
       </fieldset>
       {validationError && <p className={Styles.validationError} role="alert">{validationError}</p>}
-      <div className="input-field-group area">
+      <div className="input-field-group">
         <label className="input-label" htmlFor="pat-comment">Comment (optional), Max length : 50</label>
-        <textarea
+        <input
+          type="text"
           id="pat-comment"
-          className="input-field-area"
+          className="input-field"
           value={comment}
           maxLength={50}
           onChange={(event) => setComment(event.target.value)}
-          rows="1"
         />
         <span style={{ fontSize: 'var(--font-size-smallest)', color: '#697582' }}>
           {comment.length}/50
@@ -308,14 +308,24 @@ const DeveloperOptions = () => {
               <i className="icon mbc-icon refresh" />
             </button>
             {tokens.length > 0 && (
-              <button
-                className={classNames('btn btn-primary', Styles.configIcon)}
-                type="button"
-                onClick={() => setShowCreateModal(true)}
-              >
-                <i className={'icon mbc-icon plus'} />
-                <span>&nbsp;Create new PAT</span>
-              </button>
+              <>
+                <button
+                  className={classNames('btn btn-primary', Styles.configIcon)}
+                  type="button"
+                  onClick={() => setShowCreateModal(true)}
+                >
+                  <i className={'icon mbc-icon plus'} />
+                  <span>&nbsp;Create new PAT</span>
+                </button>
+                <span className={Styles.headerSeparator}>|</span>
+                <button
+                  className={classNames('btn btn-primary', Styles.configIcon)}
+                  type="button"
+                  disabled
+                >
+                  <span>How to use?</span>
+                </button>
+              </>
             )}
           </div>
         </Caption>
@@ -457,7 +467,9 @@ const DeveloperOptions = () => {
                       </tr>
                       {token.comment && (
                         <tr className={classNames('data-row', Styles.commentTableRow)}>
-                          <td className={Styles.commentRow} colSpan="7">{`Comment: ${token.comment}`}</td>
+                          <td />
+                          <td className={Styles.commentRow} colSpan="2">{`Comment: ${token.comment}`}</td>
+                          <td colSpan="4" />
                         </tr>
                       )}
                     </React.Fragment>
