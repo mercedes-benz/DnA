@@ -77,7 +77,7 @@
 .tableWrapper {
   overflow-x: auto;
   background-color: #252a33;
-  padding: 15px;
+  padding: 0 15px 15px;
 
   .codeSpaceMargininone {
     position: relative;
@@ -302,4 +302,41 @@
   gap: 10px;
   justify-content: flex-end;
   margin-top: 20px;
+}
+
+.revokeBtn {
+  color: #e84d47;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: var(--font-size-default);
+  font-family: inherit;
+
+  &:hover {
+    color: darken(#e84d47, 10%);
+    text-decoration: underline;
+  }
+}
+
+:global {
+  .ul-table.solutions {
+    .data-row {
+      &:hover {
+        cursor: pointer;
+        background-color: #1c2026;
+        transition: background-color 300ms ease;
+      }
+
+      td {
+        padding: 15px 0 15px 10px;
+        font-size: var(--font-size-default);
+        color: #99a5b3;
+
+        &.wrap-text {
+          white-space: normal;
+        }
+      }
+    }
+  }
 }
