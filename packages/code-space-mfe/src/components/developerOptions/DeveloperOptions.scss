@@ -24,6 +24,16 @@
       margin-right: 2px;
       transform: translateY(-2px);
     }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .headerSeparator {
+    margin-left: 8px;
+    color: #697582;
   }
 
   i {
@@ -77,7 +87,6 @@
 .tableWrapper {
   overflow-x: auto;
   background-color: #252a33;
-  padding: 0 15px 15px;
 
   .codeSpaceMargininone {
     position: relative;
@@ -105,8 +114,7 @@
     }
     th:last-child {
       width: 10%;
-      text-align: right;
-      padding-right: 30px;
+      text-align: center;
     }
   }
 
@@ -291,6 +299,12 @@
 .tokenInput {
   box-sizing: border-box;
   width: 100%;
+}
+
+.modalContent input.input-field {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
 }
 
 .validationError {
