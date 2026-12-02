@@ -28,6 +28,9 @@
     &:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+      background: none;
+      border: none;
+      box-shadow: none;
     }
   }
 
@@ -120,6 +123,12 @@
 
   .actionCell {
     text-align: center;
+  }
+
+  :global {
+    .data-row td {
+      padding-right: 10px;
+    }
   }
 }
 
@@ -244,24 +253,9 @@
   margin-top: 4px;
 }
 
-.commentTableRow {
-  border-top: none !important;
-
-  td {
-    border-top: none !important;
-    padding-top: 0 !important;
-  }
-}
-
-.noBottomBorder {
-  td {
-    border-bottom: none !important;
-  }
-}
-
 .commentRow {
   color: #e6c84a;
-  padding: 0 12px 10px;
+  margin-top: 4px;
   white-space: normal;
   word-break: break-word;
 }
