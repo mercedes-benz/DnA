@@ -870,6 +870,8 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 		GenericMessage response = new GenericMessage();
 		List<MessageDescription> errors = new ArrayList<>();
 		List<MessageDescription> warnings = new ArrayList<>();
+		response.setErrors(errors);
+		response.setWarnings(warnings);
 		UserInfo userInfo = this.userStore.getUserInfo();
 		try{
 
