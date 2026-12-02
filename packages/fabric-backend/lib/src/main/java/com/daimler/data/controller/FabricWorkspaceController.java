@@ -872,6 +872,7 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 		List<MessageDescription> warnings = new ArrayList<>();
 		response.setErrors(errors);
 		response.setWarnings(warnings);
+		response.setSuccess("SUCCESS");
 		UserInfo userInfo = this.userStore.getUserInfo();
 		try{
 
