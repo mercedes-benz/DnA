@@ -5,6 +5,7 @@ import { useHistory } from 'react-router-dom';
 import Caption from 'dna-container/Caption';
 import Modal from 'dna-container/Modal';
 import Tags from 'dna-container/Tags';
+import TextBox from 'dna-container/TextBox';
 import { Notification, ProgressIndicator } from '../../common/modules/uilab/bundle/js/uilab.bundle';
 import { CodeSpaceApiClient } from '../../apis/codespace.api';
 import { regionalDateAndTimeConversionSolution } from '../../Utility/utils';
@@ -35,6 +36,9 @@ const DeveloperOptions = () => {
   const [revokeVersion, setRevokeVersion] = useState(null);
   const [deleteVersion, setDeleteVersion] = useState(null);
   const [revealedToken, setRevealedToken] = useState('');
+  const [sortBy, setSortBy] = useState({ name: 'createdAt', currentSortType: 'desc', nextSortType: 'asc' });
+  const [showCodespaceModal, setShowCodespaceModal] = useState(false);
+  const [modalCodespaces, setModalCodespaces] = useState([]);
 
   const loadTokens = () => {
     setLoading(true);
@@ -80,6 +84,34 @@ const DeveloperOptions = () => {
     loadCodeSpaceOptions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const sortByColumn = (propName, sortOrder) => {
+    const newSortType = sortOrder === 'asc' ? 'desc' : 'asc';
+    const newSortField = {
+      name: propName,
+      currentSortType: sortOrder,
+      nextSortType: newSortType,
+    };
+
+    const data = [...tokens];
+    if (propName === 'displaySuffix') {
+      data.sort((a, b) => (sortOrder === 'asc'
+        ? (a.displaySuffix || '').localeCompare(b.displaySuffix || '')
+        : (b.displaySuffix || '').localeCompare(a.displaySuffix || '')));
+    } else if (propName === 'status') {
+      data.sort((a, b) => (sortOrder === 'asc'
+        ? (a.status || '').localeCompare(b.status || '')
+        : (b.status || '').localeCompare(a.status || '')));
+    } else if (propName === 'createdAt') {
+      data.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+      });
+    }
+    setTokens(data);
+    setSortBy(newSortField);
+  };
 
   const togglePermission = (permission) => {
     setPermissions((selected) => selected.includes(permission)
@@ -240,16 +272,19 @@ const DeveloperOptions = () => {
         ))}
       </fieldset>
       {validationError && <p className={Styles.validationError} role="alert">{validationError}</p>}
-      <div className="input-field-group area">
-        <label className="input-label" htmlFor="pat-comment">Comment (optional), Max length : 200</label>
-        <textarea
+      <div className="input-field-group">
+        <label className="input-label" htmlFor="pat-comment">Comment (optional), Max length : 50</label>
+        <input
+          type="text"
           id="pat-comment"
-          className="input-field-area"
+          className="input-field"
           value={comment}
-          maxLength={200}
+          maxLength={50}
           onChange={(event) => setComment(event.target.value)}
-          rows="1"
         />
+        <span style={{ fontSize: 'var(--font-size-smallest)', color: '#697582' }}>
+          {comment.length}/50
+        </span>
       </div>
       <div className={Styles.modalActions}>
         <button className="btn btn-primary" type="button" onClick={closeCreateModal} disabled={pending}>Cancel</button>
@@ -264,14 +299,33 @@ const DeveloperOptions = () => {
     <div className={Styles.mainPanel}>
       <div className={Styles.wrapper}>
         <Caption title="Developers options" onBackClick={() => history.push('/')}>
-          <div className={Styles.listHeader}>
-            <button className={classNames('btn btn-primary', Styles.refreshButton)} type="button" tooltip-data="Refresh" onClick={loadTokens}>
+          <div className={classNames(Styles.listHeader)}>
+            <button
+              className={'btn btn-primary'}
+              tooltip-data="Refresh"
+              onClick={loadTokens}
+            >
               <i className="icon mbc-icon refresh" />
             </button>
             {tokens.length > 0 && (
-              <button className="btn btn-primary" type="button" onClick={() => setShowCreateModal(true)}>
-                Create new PAT
-              </button>
+              <>
+                <button
+                  className={classNames('btn btn-primary', Styles.configIcon)}
+                  type="button"
+                  onClick={() => setShowCreateModal(true)}
+                >
+                  <i className={'icon mbc-icon plus'} />
+                  <span>&nbsp;Create new PAT</span>
+                </button>
+                <span className={Styles.headerSeparator}>|</span>
+                <button
+                  className={classNames('btn btn-primary', Styles.configIcon)}
+                  type="button"
+                  disabled
+                >
+                  <span>How to use?</span>
+                </button>
+              </>
             )}
           </div>
         </Caption>
@@ -292,34 +346,89 @@ const DeveloperOptions = () => {
           )}
           {!loading && !loadError && tokens.length > 0 && (
             <div className={Styles.tableWrapper}>
-              <table className="ul-table">
+              <table className={classNames('ul-table solutions', Styles.codeSpaceMargininone)}>
                 <thead>
-                  <tr className="header-row">
-                    <th>S.No.</th>
-                    <th>Token</th>
-                    <th>Codespaces</th>
-                    <th>Permissions</th>
-                    <th>Status</th>
-                    <th>Created date</th>
-                    <th>Action</th>
+                  <tr className={classNames('header-row', Styles.tableTitle)}>
+                    <th>
+                      <label>Version No.</label>
+                    </th>
+                    <th onClick={() => sortByColumn('displaySuffix', sortBy.nextSortType)}>
+                      <label
+                        className={
+                          'sortable-column-header ' +
+                          (sortBy.name === 'displaySuffix' ? sortBy.currentSortType : '')
+                        }
+                      >
+                        <i className="icon sort" />
+                        Token
+                      </label>
+                    </th>
+                    <th>
+                      <label>Codespaces</label>
+                    </th>
+                    <th>
+                      <label>Permissions</label>
+                    </th>
+                    <th onClick={() => sortByColumn('status', sortBy.nextSortType)}>
+                      <label
+                        className={
+                          'sortable-column-header ' +
+                          (sortBy.name === 'status' ? sortBy.currentSortType : '')
+                        }
+                      >
+                        <i className="icon sort" />
+                        Status
+                      </label>
+                    </th>
+                    <th onClick={() => sortByColumn('createdAt', sortBy.nextSortType)}>
+                      <label
+                        className={
+                          'sortable-column-header ' +
+                          (sortBy.name === 'createdAt' ? sortBy.currentSortType : '')
+                        }
+                      >
+                        <i className="icon sort" />
+                        Created date
+                      </label>
+                    </th>
+                    <th>
+                      <label>Action</label>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {tokens.map((token, index) => (
+                  {tokens.map((token) => (
                     <React.Fragment key={token.version}>
-                      <tr>
-                        <td>{index + 1}</td>
-                        <td><code>cs_pat_…****{token.displaySuffix}</code><small className={Styles.version}>v{token.version}</small></td>
-                        <td>
-                          <div className={Styles.codeSpaceChipsBox}>
-                            {(token.codeSpaces || []).map((codeSpaceName) => (
-                              <span className={Styles.permissionChip} key={codeSpaceName}>
-                                {codeSpaceName}
-                              </span>
+                      <tr className={classNames('data-row')}>
+                        <td className={classNames('wrap-text')}>v{token.version}</td>
+                        <td className={classNames('wrap-text')}>
+                          <code>cs_pat_…****{token.displaySuffix}</code>
+                          {token.comment && (
+                            <div className={Styles.commentRow}>{`Comment: ${token.comment}`}</div>
+                          )}
+                        </td>
+                        <td className={classNames('wrap-text')}>
+                          <div className={Styles.tagColumn}>
+                            {(token.codeSpaces || []).slice(0, 3).map((codeSpaceName, idx) => (
+                              <div key={idx} className="chips read-only">
+                                <label className="name">{codeSpaceName}</label>
+                              </div>
                             ))}
+                            {(token.codeSpaces || []).length > 3 && (
+                              <span
+                                className={Styles.moreTrigger}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setModalCodespaces(token.codeSpaces);
+                                  setShowCodespaceModal(true);
+                                }}
+                              >
+                                +{(token.codeSpaces || []).length - 3} more
+                              </span>
+                            )}
                           </div>
                         </td>
-                        <td>
+                        <td className={classNames('wrap-text')}>
                           <div className={Styles.permissionChips}>
                             {(token.permissions || []).map((permission) => (
                               <span className={Styles.permissionChip} key={permission}>
@@ -328,21 +437,10 @@ const DeveloperOptions = () => {
                             ))}
                           </div>
                         </td>
-                        <td>{token.status === 'REVOKED' ? 'Revoked' : 'Active'}</td>
-                        <td>{token.createdAt ? regionalDateAndTimeConversionSolution(token.createdAt) : '—'}</td>
-                        <td>
-                          <button
-                            className="btn btn-secondary"
-                            type="button"
-                            disabled={pending || token.status === 'REVOKED'}
-                            onClick={() => {
-                              setRevokeVersion(token.version);
-                              setShowRevokeModal(true);
-                            }}
-                          >
-                            {token.status === 'REVOKED' ? 'Revoked' : 'Revoke'}
-                          </button>
-                          {token.status === 'REVOKED' && (
+                        <td className={classNames('wrap-text')}>{token.status === 'REVOKED' ? 'Revoked' : 'Active'}</td>
+                        <td className={classNames('wrap-text')}>{token.createdAt ? regionalDateAndTimeConversionSolution(token.createdAt) : '—'}</td>
+                        <td className={classNames('wrap-text', Styles.actionCell)}>
+                          {token.status === 'REVOKED' ? (
                             <button
                               className={Styles.actionBtn + ' btn btn-primary'}
                               type="button"
@@ -353,16 +451,23 @@ const DeveloperOptions = () => {
                                 setShowDeleteModal(true);
                               }}
                             >
-                              <i className="icon mbc-icon trash-outline" />
+                              <i className={Styles.deleteIcon + ' icon mbc-icon trash-outline'} />
+                            </button>
+                          ) : (
+                            <button
+                              className={Styles.revokeBtn}
+                              type="button"
+                              disabled={pending}
+                              onClick={() => {
+                                setRevokeVersion(token.version);
+                                setShowRevokeModal(true);
+                              }}
+                            >
+                              Revoke
                             </button>
                           )}
                         </td>
                       </tr>
-                      {token.comment && (
-                        <tr className={Styles.commentRow}>
-                          <td colSpan="7">Comment: {token.comment}</td>
-                        </tr>
-                      )}
                     </React.Fragment>
                   ))}
                 </tbody>
@@ -378,7 +483,7 @@ const DeveloperOptions = () => {
           showAcceptButton={false}
           showCancelButton={false}
           hideCloseButton
-          modalWidth="45%"
+          modalWidth="65%"
           content={createModalContent}
         />
       )}
@@ -397,7 +502,15 @@ const DeveloperOptions = () => {
                 </button>
               </header>
               <p>Copy this token now. It will not be shown again.</p>
-              <input className={Styles.tokenInput} type="text" readOnly value={revealedToken} onFocus={(event) => event.target.select()} />
+              <TextBox
+                type="text"
+                controlId="copyTokenInput"
+                labelId="copyTokenLabel"
+                label="Your Token"
+                value={revealedToken}
+                readOnly={true}
+                placeholder=""
+              />
               <div className={Styles.modalActions}>
                 <button className="btn btn-primary" type="button" onClick={closeRevealModal}>Close</button>
                 <button className="btn btn-tertiary" type="button" onClick={copyToken}>Copy</button>
@@ -427,6 +540,27 @@ const DeveloperOptions = () => {
               </div>
             </div>
           )}
+        />
+      )}
+      {showCodespaceModal && (
+        <Modal
+          title="Codespaces"
+          modalWidth="60%"
+          showAcceptButton={false}
+          showCancelButton={false}
+          buttonAlignment="center"
+          show={showCodespaceModal}
+          scrollableContent={true}
+          content={(
+            <div className={Styles.tagColumn}>
+              {modalCodespaces.map((name, idx) => (
+                <div key={idx} className="chips read-only">
+                  <label className="name">{name}</label>
+                </div>
+              ))}
+            </div>
+          )}
+          onCancel={() => setShowCodespaceModal(false)}
         />
       )}
       {showDeleteModal && (
