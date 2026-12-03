@@ -30,6 +30,7 @@
  import org.slf4j.Logger;
  import org.slf4j.LoggerFactory;
  
+ import org.springframework.boot.ConfigurableBootstrapContext;
  import org.springframework.boot.SpringApplication;
  import org.springframework.boot.SpringApplicationRunListener;
  import org.springframework.context.ConfigurableApplicationContext;
@@ -44,7 +45,7 @@
      }
  
      @Override
-     public void environmentPrepared(ConfigurableEnvironment environment) {
+     public void environmentPrepared(ConfigurableBootstrapContext bootstrapContext, ConfigurableEnvironment environment) {
  
          LOGGER.info("Adding CA Trust Store....");
          String trustStorePath = environment.getProperty("spring.cloud.vault.ssl.trust.store.path");
