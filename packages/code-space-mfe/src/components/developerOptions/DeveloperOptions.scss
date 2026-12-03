@@ -102,6 +102,11 @@
   }
 
   .tableTitle {
+    th {
+      box-sizing: border-box;
+      padding: 15px 0 15px 10px;
+    }
+
     th:first-child {
       width: 8%;
     }
@@ -122,12 +127,14 @@
     }
     th:last-child {
       width: 8%;
+      padding-left: 0;
       text-align: center;
     }
   }
 
   .actionCell {
     text-align: center;
+    padding-left: 0 !important;
   }
 
   :global {
