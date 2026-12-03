@@ -91,6 +91,11 @@
   overflow-x: auto;
   background-color: #252a33;
 
+  table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
   .codeSpaceMargininone {
     position: relative;
     margin-top: 0;
@@ -98,25 +103,25 @@
 
   .tableTitle {
     th:first-child {
-      width: 4%;
+      width: 8%;
     }
     th:nth-child(2) {
-      width: 16%;
+      width: 29%;
     }
     th:nth-child(3) {
-      width: 18%;
-    }
-    th:nth-child(4) {
-      width: 18%;
-    }
-    th:nth-child(5) {
-      width: 10%;
-    }
-    th:nth-child(6) {
       width: 16%;
     }
+    th:nth-child(4) {
+      width: 16%;
+    }
+    th:nth-child(5) {
+      width: 9%;
+    }
+    th:nth-child(6) {
+      width: 14%;
+    }
     th:last-child {
-      width: 10%;
+      width: 8%;
       text-align: center;
     }
   }
@@ -126,8 +131,34 @@
   }
 
   :global {
+    .data-row {
+      td:first-child {
+        width: 8%;
+      }
+      td:nth-child(2) {
+        width: 29%;
+      }
+      td:nth-child(3) {
+        width: 16%;
+      }
+      td:nth-child(4) {
+        width: 16%;
+      }
+      td:nth-child(5) {
+        width: 9%;
+      }
+      td:nth-child(6) {
+        width: 14%;
+      }
+      td:last-child {
+        width: 8%;
+      }
+    }
+
     .data-row td {
+      box-sizing: border-box;
       padding-right: 10px;
+      word-wrap: break-word;
     }
   }
 }
@@ -254,7 +285,6 @@
 }
 
 .commentRow {
-  color: #e6c84a;
   margin-top: 4px;
   white-space: normal;
   word-break: break-word;
@@ -324,6 +354,35 @@
   &:hover {
     color: darken(#e84d47, 10%);
     text-decoration: underline;
+  }
+}
+
+.modalHowToContentWrapper {
+  font-size: var(--font-size-sub-headline);
+  font-weight: var(--font-weight-bold);
+
+  .info {
+    margin: 4px;
+    padding: 8px 8px;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-regular);
+
+    code {
+      background-color: #1c2026;
+      border-radius: 3px;
+      padding: 1px 5px;
+    }
+
+    pre {
+      background-color: #1c2026;
+      border-radius: 3px;
+      padding: 8px 10px;
+      overflow-x: auto;
+    }
+
+    a {
+      color: #00adef;
+    }
   }
 }
 
