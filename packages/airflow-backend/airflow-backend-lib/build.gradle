@@ -4,13 +4,13 @@ buildscript {
         releaseVersion = "1.0.0"
     }
     repositories {
-        mavenLocal()
-        mavenCentral()
-		gradlePluginPortal()
-		maven {
-		  url "https://plugins.gradle.org/m2/"
-		}
-		
+        maven {
+            url System.getenv('ARTIFACTORY_URL')
+            credentials {
+                username System.getenv('ARTIFACTORY_USER')
+                password System.getenv('ARTIFACTORY_PASSWORD')
+            }
+        }
     }
     dependencies {
         classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
@@ -34,13 +34,13 @@ apply plugin: "maven-publish"
 apply plugin: "org.hidetake.swagger.generator"
 
 repositories {
-        mavenLocal()
-        mavenCentral()
-		gradlePluginPortal()
-		maven {
-		  url "https://plugins.gradle.org/m2/"
-		  url "https://repo.eclipse.org/content/groups/releases"
-		}
+    maven {
+        url System.getenv('ARTIFACTORY_URL')
+        credentials {
+            username System.getenv('ARTIFACTORY_USER')
+            password System.getenv('ARTIFACTORY_PASSWORD')
+        }
+    }
 }
 
 group 'com.daimler.dna.airflow'
@@ -162,12 +162,13 @@ dependencies {
     implementation 'xyz.capybara:clamav-client:2.0.2'
     
 	repositories {
-        mavenLocal()
-        mavenCentral()
-		gradlePluginPortal()
-		maven {
-		  url "https://plugins.gradle.org/m2/"
-		}
-    }
+	    maven {
+	        url System.getenv('ARTIFACTORY_URL')
+	        credentials {
+	            username System.getenv('ARTIFACTORY_USER')
+	            password System.getenv('ARTIFACTORY_PASSWORD')
+	        }
+	    }
+	}
 
 }
