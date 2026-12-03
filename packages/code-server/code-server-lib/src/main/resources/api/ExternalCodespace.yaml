@@ -1,0 +1,243 @@
+# LICENSE START
+#
+# MIT License
+#
+# Copyright (c) 2019 Daimler TSS GmbH
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+#
+# LICENSE END
+#
+#-----------------------------------------------------------------------------------------------------
+#  **
+#  ** File Name  : ExternalCodespace.yaml
+#  **
+#  ** Module     : core
+#  **
+
+#  -------------------------------------------------------------------------------------------------------
+#
+#  CHANGE HISTORY
+#
+#  Created By         :
+#
+#  Bug Number         :
+#  Changed By         :
+#  Change Description :
+#  Change On          :
+#  Search String      :
+#
+#  -------------------------------------------------------------------------------------------------------
+
+swagger: "2.0"
+info:
+  version: "1.0.0"
+  title: "Code-server External Codespace Service"
+host: "localhost:7979"
+basePath: "/external/v1"
+consumes:
+  - "application/json"
+produces:
+  - "application/json"
+tags:
+  - name: "external-codespaces"
+    description: "External API, secured via personal access tokens, to view and manage code-server codespaces."
+
+schemes:
+  - "https"
+
+securityDefinitions:
+  PersonalAccessToken:
+    type: "apiKey"
+    name: "Authorization"
+    in: "header"
+    description: "Personal access token issued via the /api/personal-access-tokens endpoints. Provide as 'Bearer <token>'."
+
+security:
+  - PersonalAccessToken: []
+
+paths:
+
+  /codespaces:
+    get:
+      tags:
+        - "external-codespaces"
+      summary: "Get all codespaces accessible to the personal access token."
+      description: "Returns all codespaces that the personal access token is scoped to and authorized to read."
+      operationId: "getAllCodespaces"
+      responses:
+        200:
+          description: "Returns the list of codespaces."
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/ExternalCodespaceInfoVO"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Forbidden - token lacks required permission."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        500:
+          description: "Internal error"
+
+  /codespaces/{id}:
+    get:
+      tags:
+        - "external-codespaces"
+      summary: "Get a codespace by id."
+      description: "Returns details of a codespace identified by its workspace id, if the personal access token is authorized to access it."
+      operationId: "getCodespace"
+      parameters:
+        - name: "id"
+          in: "path"
+          description: "Workspace id of the codespace to retrieve."
+          required: true
+          type: "string"
+      responses:
+        200:
+          description: "Returns the codespace details."
+          schema:
+            $ref: "#/definitions/ExternalCodespaceInfoVO"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Forbidden - token is not authorized to access this codespace."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        404:
+          description: "Not found - no codespace exists with the given id."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        500:
+          description: "Internal error"
+
+  /codespaces/{id}/deploy:
+    post:
+      tags:
+        - "external-codespaces"
+      summary: "Deploy a codespace."
+      description: "Triggers a deployment for the codespace identified by its workspace id, if the personal access token has the required deploy permission for the target environment."
+      operationId: "deployCodespace"
+      parameters:
+        - name: "id"
+          in: "path"
+          description: "Workspace id of the codespace to deploy."
+          required: true
+          type: "string"
+        - name: "deployRequestDto"
+          in: "body"
+          description: "Request body containing data required to deploy the codespace."
+          required: true
+          schema:
+            $ref: "#/definitions/ManageDeployRequestDto"
+      responses:
+        200:
+          description: "Returns message of success or failure"
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        400:
+          description: "Bad Request"
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Forbidden - token is not authorized to deploy this codespace."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        404:
+          description: "Not found - no codespace exists with the given id."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        500:
+          description: "Internal error"
+
+definitions:
+  ExternalDeploymentInfo:
+    type: object
+    properties:
+      lastDeploymentStatus:
+        type: string
+        description: "Status of the last deployment."
+      deploymentUrl:
+        type: string
+        description: "URL of the deployed application."
+      lastDeployedBranch:
+        type: string
+        description: "Branch that was last deployed."
+
+  ExternalCodespaceInfoVO:
+    type: object
+    properties:
+      workspaceId:
+        type: string
+        description: "Unique identifier of the codespace workspace."
+      projectName:
+        type: string
+        description: "Name of the project associated with the codespace."
+      recipeId:
+        type: string
+        description: "Identifier of the recipe used to create the codespace."
+      cloudServiceProvider:
+        type: string
+        description: "Cloud service provider hosting the codespace."
+      serverStatus:
+        type: string
+        description: "Current status of the codespace server."
+      intDeployment:
+        $ref: "#/definitions/ExternalDeploymentInfo"
+      prodDeployment:
+        $ref: "#/definitions/ExternalDeploymentInfo"
+
+  ManageDeployRequestDto:
+    type: object
+    properties:
+      targetEnvironment:
+        type: string
+        enum: [int, prod]
+      branch:
+        type: string
+      repo:
+        type: string
+      version:
+        type: string
+      keepBuildImage:
+        type: boolean
+
+  GenericMessage:
+    type: object
+    properties:
+      success:
+        type: string
+      errors:
+        type: array
+        items:
+          $ref: "#/definitions/MessageDescription"
+      warnings:
+        type: array
+        items:
+          $ref: "#/definitions/MessageDescription"
+
+  MessageDescription:
+    type: object
+    properties:
+      message:
+        type: string
+        description: "message"
