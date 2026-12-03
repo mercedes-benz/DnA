@@ -1,0 +1,15 @@
+{
+  "library": "spring-mvc",
+  "dateLibrary": "legacy",
+  "hideGenerationTimestamp": true,
+  "useTags": true,
+  "modelPackage": "com.daimler.data.dto.pat",
+  "apiPackage": "com.daimler.data.api.pat",
+  "invokerPackage": "com.daimler.data.service.pat",
+  "importMappings": {
+    "BindingResult": "org.springframework.validation.BindingResult",
+    "GenericMessage": "com.daimler.data.controller.exceptions.GenericMessage",
+    "MessageDescription": "com.daimler.data.controller.exceptions.MessageDescription",
+    "ManageDeployRequestDto": "com.daimler.data.dto.workspace.ManageDeployRequestDto"
+  }
+}

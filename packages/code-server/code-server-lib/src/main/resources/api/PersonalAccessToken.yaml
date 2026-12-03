@@ -1,0 +1,284 @@
+# LICENSE START
+#
+# MIT License
+#
+# Copyright (c) 2019 Daimler TSS GmbH
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+#
+# LICENSE END
+#
+#-----------------------------------------------------------------------------------------------------
+#  **
+#  ** File Name  : PersonalAccessToken.yaml
+#  **
+#  ** Module     : core
+#  **
+
+#  -------------------------------------------------------------------------------------------------------
+#
+#  CHANGE HISTORY
+#
+#  Created By         :
+#
+#  Bug Number         :
+#  Changed By         :
+#  Change Description :
+#  Change On          :
+#  Search String      :
+#
+#  -------------------------------------------------------------------------------------------------------
+
+swagger: "2.0"
+info:
+  version: "1.0.0"
+  title: "Code-server Personal Access Token Service"
+host: "localhost:7979"
+basePath: "/api"
+consumes:
+  - "application/json"
+produces:
+  - "application/json"
+tags:
+  - name: "personal-access-tokens"
+    description: "This service is used to create, list, revoke and purge personal access tokens for code-server workspaces."
+
+schemes:
+  - "https"
+
+paths:
+
+  /personal-access-tokens:
+    post:
+      tags:
+        - "personal-access-tokens"
+      summary: "Create a new personal access token."
+      description: "Creates a new personal access token scoped to the given permissions and accessible codespaces."
+      operationId: "createPat"
+      parameters:
+        - name: "request"
+          in: "body"
+          description: "Request body containing data required to create a personal access token."
+          required: true
+          schema:
+            $ref: "#/definitions/CreatePatRequest"
+      responses:
+        201:
+          description: "Returns the newly created personal access token."
+          schema:
+            $ref: "#/definitions/CreatePatResponse"
+        400:
+          description: "Bad Request"
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Request is not authorized."
+        405:
+          description: "Method not allowed"
+        500:
+          description: "Internal error"
+
+    get:
+      tags:
+        - "personal-access-tokens"
+      summary: "List personal access tokens for the current user."
+      description: "Returns all personal access tokens belonging to the authenticated user."
+      operationId: "listPats"
+      responses:
+        200:
+          description: "Returns the list of personal access tokens."
+          schema:
+            $ref: "#/definitions/PatListResponse"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Request is not authorized."
+        405:
+          description: "Method not allowed"
+        500:
+          description: "Internal error"
+
+  /personal-access-tokens/{version}:
+    delete:
+      tags:
+        - "personal-access-tokens"
+      summary: "Revoke a personal access token."
+      description: "Revokes the personal access token for the given version, disabling further use."
+      operationId: "revokePat"
+      parameters:
+        - name: "version"
+          in: "path"
+          description: "Version of the personal access token to revoke."
+          required: true
+          type: "integer"
+      responses:
+        200:
+          description: "Returns message of success or failure"
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Request is not authorized."
+        404:
+          description: "Not found - personal access token does not exist."
+        405:
+          description: "Method not allowed"
+        500:
+          description: "Internal error"
+
+  /personal-access-tokens/{version}/vault:
+    delete:
+      tags:
+        - "personal-access-tokens"
+      summary: "Permanently delete a revoked personal access token from the vault."
+      description: "Purges the personal access token secret from the vault. The token must already be revoked."
+      operationId: "purgePat"
+      parameters:
+        - name: "version"
+          in: "path"
+          description: "Version of the personal access token to purge."
+          required: true
+          type: "integer"
+      responses:
+        200:
+          description: "Returns message of success or failure"
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Request is not authorized."
+        404:
+          description: "Not found - personal access token does not exist."
+        405:
+          description: "Method not allowed"
+        409:
+          description: "Conflict - personal access token must be revoked before deletion."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        500:
+          description: "Internal error"
+
+definitions:
+  CreatePatRequest:
+    type: object
+    properties:
+      permissions:
+        type: array
+        description: "List of permissions to grant to the personal access token."
+        items:
+          type: string
+          enum: [workspace:read, workspace:deploy:staging, workspace:deploy:production]
+      comment:
+        type: string
+        description: "Optional comment describing the purpose of the personal access token. Maximum 200 characters."
+      codeSpaces:
+        type: array
+        description: "Optional list of codespace project names to scope the token to. If omitted, all codespaces accessible to the user are included."
+        items:
+          type: string
+
+  CreatePatResponse:
+    type: object
+    properties:
+      version:
+        type: integer
+        description: "Version number of the created personal access token."
+      token:
+        type: string
+        description: "The full personal access token value. Only returned once at creation time."
+      displaySuffix:
+        type: string
+        description: "Last 4 characters of the token, safe for display purposes."
+      permissions:
+        type: array
+        items:
+          type: string
+      comment:
+        type: string
+      createdAt:
+        type: string
+        description: "Timestamp when the token was created."
+      codeSpaceProjectCount:
+        type: integer
+        description: "Number of codespace projects the token is scoped to."
+
+  PatListResponse:
+    type: object
+    properties:
+      data:
+        type: array
+        items:
+          $ref: "#/definitions/PatVaultListItem"
+      count:
+        type: integer
+        description: "total number of personal access tokens"
+
+  PatVaultListItem:
+    type: object
+    properties:
+      version:
+        type: integer
+        description: "Version number of the personal access token."
+      displaySuffix:
+        type: string
+        description: "Last 4 characters of the token, safe for display purposes."
+      status:
+        type: string
+        description: "Current status of the personal access token."
+      comment:
+        type: string
+      createdAt:
+        type: string
+        description: "Timestamp when the token was created."
+      codeSpaceProjectCount:
+        type: integer
+        description: "Number of codespace projects the token is scoped to."
+      permissions:
+        type: array
+        items:
+          type: string
+      codeSpaceProjectNames:
+        type: array
+        items:
+          type: string
+
+  GenericMessage:
+    type: object
+    properties:
+      success:
+        type: string
+      errors:
+        type: array
+        items:
+          $ref: "#/definitions/MessageDescription"
+      warnings:
+        type: array
+        items:
+          $ref: "#/definitions/MessageDescription"
+
+  MessageDescription:
+    type: object
+    properties:
+      message:
+        type: string
+        description: "message"
