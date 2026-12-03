@@ -1352,6 +1352,11 @@ definitions:
   FabricWorkspaceRoleRequestVO:
     type: object
     properties:
+      userId:
+        type: array
+        items:
+          type: string
+        description: "This feild is optional only to be used for adding the user" 
       data:
         type: object
         $ref: "#/definitions/RolesListVO"

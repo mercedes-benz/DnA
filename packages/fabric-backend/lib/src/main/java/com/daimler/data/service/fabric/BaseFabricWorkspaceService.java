@@ -2242,7 +2242,8 @@ public class BaseFabricWorkspaceService extends BaseCommonService<FabricWorkspac
                 roleRequestDto.setValidTo(role.getValidTo());
                 HttpStatus status = identityClient.RequestRoleForUser(roleRequestDto, userId, role.getRoleID());
                 if(!status.is2xxSuccessful()){
-                    warnings.add(new MessageDescription("Failed to request role for role id : "+role.getRoleID()+" please request role manually or try after sometime"));
+					log.error("Failed to request role for role id : {} with status code : {}  for the user : {}", role.getRoleID(), status.value(), userId);
+                    warnings.add(new MessageDescription("Failed to request role for role id : "+role.getRoleID()+ " for the user: " + userId + " please request role manually or try after sometime"));
                 }
             }
         }
