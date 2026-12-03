@@ -599,7 +599,7 @@ const DeveloperOptions = () => {
                           )}
                         </td>
                         <td className={classNames('wrap-text')}>
-                          <div className={Styles.tagColumn}>
+                          <div className={Styles.rowTagColumn}>
                             {(token.codeSpaces || []).slice(0, 3).map((codeSpaceName, idx) => (
                               <div key={idx} className="chips read-only">
                                 <label className="name">{codeSpaceName}</label>

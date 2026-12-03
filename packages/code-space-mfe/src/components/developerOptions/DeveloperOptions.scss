@@ -109,6 +109,7 @@
 
     th:first-child {
       width: 8%;
+      padding-left: 5px;
     }
     th:nth-child(2) {
       width: 29%;
@@ -127,20 +128,19 @@
     }
     th:last-child {
       width: 8%;
-      padding-left: 0;
       text-align: center;
     }
   }
 
   .actionCell {
     text-align: center;
-    padding-left: 0 !important;
   }
 
   :global {
     .data-row {
       td:first-child {
         width: 8%;
+        padding-left: 15px;
       }
       td:nth-child(2) {
         width: 29%;
@@ -159,6 +159,7 @@
       }
       td:last-child {
         width: 8%;
+        padding-left: 0;
       }
     }
 
@@ -166,6 +167,7 @@
       box-sizing: border-box;
       padding-right: 10px;
       word-wrap: break-word;
+      overflow: hidden;
     }
   }
 }
@@ -199,6 +201,20 @@
 
   > div {
     margin: 5px 5px 5px 0;
+  }
+}
+
+.rowTagColumn {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+
+  > div {
+    flex: 0 0 auto;
+    margin: 5px 5px 5px 0;
+    white-space: nowrap;
   }
 }
 
