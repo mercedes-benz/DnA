@@ -32,11 +32,11 @@ const ContextMenu = (props) => {
   const [showProdActions, setShowProdActions] = useState(false);
   const [showDoraMetricsModal, setShowDoraMetricsModal] = useState(false);
   const [showVaultManagementModal, setShowVaultManagementModal] = useState(false);
-  const [isStaging, setIsStaging] = useState(false);
   const [showAuditLogsModal, setShowAuditLogsModal] = useState(false);
   const [env, setEnv] = useState('');
   const [showRestartModal, setShowRestartModal] = useState(false);
   const [showDeployedAppConfigModal, setShowDeployedAppConfigModal] = useState(false);
+  const [isStaging, setIsStaging] = useState(false);
 
   const intDeployingInProgress =
     intDeploymentDetails?.lastDeploymentStatus === 'DEPLOY_REQUESTED' ||
@@ -169,27 +169,22 @@ const ContextMenu = (props) => {
   };
 
   const handleApplicationLogsClick = () => {
-    
-    const projectName = projectDetails?.projectName?.toLowerCase();
-    const dashboardUid = projectDetails?.grafanaDashboardUid;
+    const projectName = projectDetails?.projectName;
     const dashboardHost = Envs.GRAFANA_DASHBOARD_BASE_URL?.replace(/\/$/, '');
-    const dashboardOrgId = Envs.GRAFANA_ORG_ID;
+    const dashboardUrl = dashboardHost && projectDetails?.grafanaDashboardUid && projectName
+      ? `${dashboardHost}/d/${encodeURIComponent(projectDetails.grafanaDashboardUid)}/${encodeURIComponent(projectName.toLowerCase())}?orgId=${encodeURIComponent(Envs.GRAFANA_ORG_ID)}`
+      : '';
 
-    const buildDashboardUrl = (uid) => {
-      if (!dashboardHost || !uid || !projectName || !dashboardOrgId) {
-        return null;
-      }
-
-      return `${dashboardHost}/d/${encodeURIComponent(uid)}/${encodeURIComponent(projectName)}?orgId=${encodeURIComponent(dashboardOrgId)}`;
-    };
-
-    const projectDashboardUrl = buildDashboardUrl(dashboardUid);
-
-    if (projectDashboardUrl) {
-      window.open(projectDashboardUrl, '_blank', 'noopener,noreferrer');
+    if (!dashboardUrl) {
+      Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
+      return;
     }
 
-    
+    const dashboardTab = window.open(dashboardUrl, '_blank');
+
+    if (!dashboardTab) {
+      Notification.show('The Grafana dashboard popup was blocked. Please allow popups and try again.', 'alert');
+    }
   };
 
   const securedWithIAMContent = (
@@ -363,9 +358,7 @@ const ContextMenu = (props) => {
                 <li>
                   <a
                     target="_blank"
-                    href={
-                      buildGitJobLogViewAWSURL(intBuildDetails?.gitjobRunID)
-                    }
+                    href={buildGitJobLogViewAWSURL(intBuildDetails?.gitjobRunID)}
                     rel="noreferrer"
                   >
                     Last Build Logs{' '}
@@ -408,7 +401,19 @@ const ContextMenu = (props) => {
                       handleApplicationLogsClick()
                     }
                   >
-                    Application Logs  <i className="icon mbc-icon new-tab" />
+                    Application Logs{' '}
+                    <span
+                      className={Styles.grafanaHelp}
+                      tabIndex={0}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      ?
+                      <span className={Styles.grafanaTooltip}>
+                        <i className="icon mbc-icon info" />
+                        <span>Please log in to the Grafana portal using your assigned credentials. After successful login, you will be automatically redirected to the dashboard.</span>
+                      </span>
+                    </span>{' '}
+                    <i className="icon mbc-icon new-tab" />
                   </span>
                 </li>
               )}
@@ -516,9 +521,7 @@ const ContextMenu = (props) => {
                 <li>
                   <a
                     target="_blank"
-                    href={
-                      buildGitJobLogViewAWSURL(prodBuildDetails?.gitjobRunID)
-                    }
+                    href={buildGitJobLogViewAWSURL(prodBuildDetails?.gitjobRunID)}
                     rel="noreferrer"
                   >
                     Last Build Logs{' '}
@@ -561,7 +564,19 @@ const ContextMenu = (props) => {
                       handleApplicationLogsClick()
                     }
                   >
-                    Application Logs <i className="icon mbc-icon new-tab" />
+                    Application Logs{' '}
+                    <span
+                      className={Styles.grafanaHelp}
+                      tabIndex={0}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      ?
+                      <span className={Styles.grafanaTooltip}>
+                        <i className="icon mbc-icon info" />
+                        <span>Please log in to the Grafana portal using your assigned credentials. After successful login, you will be automatically redirected to the dashboard.</span>
+                      </span>
+                    </span>{' '}
+                    <i className="icon mbc-icon new-tab" />
                   </span>
                 </li>
               )}
