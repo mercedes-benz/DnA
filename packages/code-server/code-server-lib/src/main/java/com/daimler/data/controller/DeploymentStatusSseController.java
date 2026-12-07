@@ -182,7 +182,7 @@ public class DeploymentStatusSseController {
         return emitter;
     }
 
-    private Map<String, Object> getDeploymentStatusData(String projectName, String environment) {
+    public Map<String, Object> getDeploymentStatusData(String projectName, String environment) {
         Map<String, Object> data = new HashMap<>();
         data.put("projectName", projectName);
         data.put("environment", environment);

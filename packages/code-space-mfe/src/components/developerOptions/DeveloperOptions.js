@@ -19,6 +19,7 @@ const PAT_PERMISSIONS = [
   { value: 'workspace:read', label: 'Read' },
   { value: 'workspace:deploy:staging', label: 'Deploy staging' },
   { value: 'workspace:deploy:production', label: 'Deploy production' },
+  { value: 'workspace:build:manage', label: 'Manage build' },
 ];
 
 const DeveloperOptions = () => {
@@ -282,6 +283,7 @@ const DeveloperOptions = () => {
                 <li><code>workspace:read</code> – read CodeSpace details (e.g. status, project info).</li>
                 <li><code>workspace:deploy:staging</code> – trigger deployments to the Staging environment.</li>
                 <li><code>workspace:deploy:production</code> – trigger deployments to the Production environment.</li>
+                <li><code>workspace:build:manage</code> – manage build actions for the workspace.</li>
               </ul>
               A request is rejected (403) if the token lacks the required permission or the CodeSpace
               is not in the token&apos;s scope.
@@ -339,6 +341,7 @@ const DeveloperOptions = () => {
               <ul>
                 <li>Get CodeSpace details – requires <code>workspace:read</code>.</li>
                 <li>Trigger a deployment (Staging or Production) – requires the matching deploy permission.</li>
+                <li>Manage build actions – requires <code>workspace:build:manage</code>.</li>
               </ul>
               For the exact endpoints, request parameters, request/response examples and to try the API
               out, open the API documentation:
@@ -599,7 +602,7 @@ const DeveloperOptions = () => {
                           )}
                         </td>
                         <td className={classNames('wrap-text')}>
-                          <div className={Styles.tagColumn}>
+                          <div className={Styles.rowTagColumn}>
                             {(token.codeSpaces || []).slice(0, 3).map((codeSpaceName, idx) => (
                               <div key={idx} className="chips read-only">
                                 <label className="name">{codeSpaceName}</label>
