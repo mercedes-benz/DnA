@@ -176,7 +176,7 @@ public class PatAuthorizationInterceptor implements HandlerInterceptor {
 			return true;
 		}
 		try {
-			CodeServerWorkspaceVO workspace = workspaceService.getById(payload.getUserId(), String.valueOf(workspaceId));
+			CodeServerWorkspaceVO workspace = workspaceService.findByWorkspaceId(String.valueOf(workspaceId));
 			if (workspace == null || workspace.getWorkspaceId() == null || workspace.getProjectDetails() == null) {
 				return false;
 			}
