@@ -5,6 +5,7 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -83,6 +84,51 @@ public class ExternalCodespaceController {
 		String userId = userStore.getUserInfo() == null ? null : userStore.getUserInfo().getId();
 		return externalCodespaceService.deployCodespace(userId, userStore.getPatPermissions(),
 				userStore.getPatCodeSpaceProjectNames(), id, deployRequestDto);
+	}
+
+	@GetMapping("/codespaces/{id}/logs")
+	@RequiresPatAuthorization(anyOf = PatPermissions.READ)
+	public ResponseEntity<?> getCodespaceLogs(@PathVariable("id") String id) {
+		String userId = userStore.getUserInfo().getId();
+		try {
+			return externalCodespaceService.getCodespaceLogs(userId, userStore.getPatCodeSpaceProjectNames(), id);
+		} catch (Exception e) {
+			log.error("External PAT getCodespaceLogs failed, userId={} workspaceId={}", userId, id, e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(errorMessage("Unable to retrieve codespace logs"));
+		}
+	}
+
+	@GetMapping("/codespaces/{id}/deployment-status/{environment}")
+	@RequiresPatAuthorization(anyOf = PatPermissions.READ)
+	public ResponseEntity<?> getDeploymentStatus(@PathVariable("id") String id,
+			@PathVariable("environment") String environment) {
+		String userId = userStore.getUserInfo().getId();
+		try {
+			return externalCodespaceService.getDeploymentStatus(userId, userStore.getPatCodeSpaceProjectNames(), id,
+					environment);
+		} catch (Exception e) {
+			log.error("External PAT getDeploymentStatus failed, userId={} workspaceId={} environment={}", userId, id,
+					environment, e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(errorMessage("Unable to retrieve deployment status"));
+		}
+	}
+
+	@DeleteMapping("/codespaces/{id}/build/{version}")
+	@RequiresPatAuthorization(anyOf = PatPermissions.MANAGE_BUILDS)
+	public ResponseEntity<?> deleteCodespaceBuildVersion(@PathVariable("id") String id,
+			@PathVariable("version") String version) {
+		String userId = userStore.getUserInfo() == null ? null : userStore.getUserInfo().getId();
+		try {
+			return externalCodespaceService.deleteCodespaceBuildVersion(userId, userStore.getPatPermissions(),
+					userStore.getPatCodeSpaceProjectNames(), id, version);
+		} catch (Exception e) {
+			log.error("External PAT deleteCodespaceBuildVersion failed, userId={} workspaceId={} version={}", userId,
+					id, version, e);
+			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+					.body(errorMessage("Unable to modify build version"));
+		}
 	}
 
 	private GenericMessage errorMessage(String message) {

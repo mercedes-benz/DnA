@@ -15,10 +15,18 @@ import com.daimler.data.dto.workspace.ManageDeployRequestDto;
  */
 public interface ExternalCodespaceService {
 
-	ExternalCodespaceResult getCodespace(String userId, List<String> patCodeSpaceProjectNames, String workspaceId);
+    ExternalCodespaceResult getCodespace(String userId, List<String> patCodeSpaceProjectNames, String workspaceId);
 
-	List<ExternalCodespaceInfoVO> getAllCodespaces(String userId, List<String> patCodeSpaceProjectNames);
+    List<ExternalCodespaceInfoVO> getAllCodespaces(String userId, List<String> patCodeSpaceProjectNames);
 
-	ResponseEntity<?> deployCodespace(String userId, List<String> patPermissions,
-			List<String> patCodeSpaceProjectNames, String workspaceId, ManageDeployRequestDto deployRequestDto);
+    ResponseEntity<?> deployCodespace(String userId, List<String> patPermissions,
+            List<String> patCodeSpaceProjectNames, String workspaceId, ManageDeployRequestDto deployRequestDto);
+
+    ResponseEntity<?> getCodespaceLogs(String userId, List<String> patCodeSpaceProjectNames, String workspaceId);
+
+    ResponseEntity<?> getDeploymentStatus(String userId, List<String> patCodeSpaceProjectNames, String workspaceId,
+            String environment);
+
+    ResponseEntity<?> deleteCodespaceBuildVersion(String userId, List<String> patPermissions,
+            List<String> patCodeSpaceProjectNames, String workspaceId, String version);
 }
