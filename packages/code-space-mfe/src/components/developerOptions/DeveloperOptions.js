@@ -4,12 +4,16 @@ import { useHistory } from 'react-router-dom';
 
 import Caption from 'dna-container/Caption';
 import Modal from 'dna-container/Modal';
+import InfoModal from 'dna-container/InfoModal';
 import Tags from 'dna-container/Tags';
 import TextBox from 'dna-container/TextBox';
 import { Notification, ProgressIndicator } from '../../common/modules/uilab/bundle/js/uilab.bundle';
 import { CodeSpaceApiClient } from '../../apis/codespace.api';
 import { regionalDateAndTimeConversionSolution } from '../../Utility/utils';
+import { Envs } from '../../Utility/envs';
 import Styles from './DeveloperOptions.scss';
+
+const swaggerUrl = Envs.CODESPACE_PAT_SWAGGER_URL || 'https://api.code-spaces.dev.dna.app.corpintra.net/swagger-ui.html#/external-codespace-controller';
 
 const PAT_PERMISSIONS = [
   { value: 'workspace:read', label: 'Read' },
@@ -39,6 +43,7 @@ const DeveloperOptions = () => {
   const [sortBy, setSortBy] = useState({ name: 'createdAt', currentSortType: 'desc', nextSortType: 'asc' });
   const [showCodespaceModal, setShowCodespaceModal] = useState(false);
   const [modalCodespaces, setModalCodespaces] = useState([]);
+  const [showHowToModal, setShowHowToModal] = useState(false);
 
   const loadTokens = () => {
     setLoading(true);
@@ -231,6 +236,190 @@ const DeveloperOptions = () => {
       });
   };
 
+  const HowToUseModalContent = (
+    <div className={Styles.modalHowToContentWrapper}>
+      <div className="expansion-panel-group airflowexpansionPanel">
+        <div className={classNames('expansion-panel')}>
+          <span className="animation-wrapper"></span>
+          <input type="checkbox" className="ff-only" id="pat-howto-1" defaultChecked />
+          <label className={classNames('expansion-panel-label', Styles.howToHeader)} htmlFor="pat-howto-1">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span>1. What is a CodeSpace Personal Access Token (PAT)?</span>
+              <i tooltip-data="Expand" className="icon down-up-flip" />
+            </div>
+          </label>
+          <div className="expansion-panel-content">
+            <div className={classNames(Styles.info)}>
+              A CodeSpace PAT is a personal, long-lived token that lets external tools such as
+              CI/CD pipelines, scripts or automation bots access your CodeSpaces through the DnA
+              External CodeSpace API, without an interactive login.
+              <ul>
+                <li>A token is created by you and acts on your behalf.</li>
+                <li>A token is limited to the CodeSpaces (projects) you select and the permissions you grant.</li>
+                <li>
+                  It only works for CodeSpaces where you are still the owner or a collaborator.
+                  If you lose access to a CodeSpace, the token stops working for it.
+                </li>
+                <li>Tokens start with the prefix <code>cs_pat_v1_</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className={classNames('expansion-panel')}>
+          <span className="animation-wrapper"></span>
+          <input type="checkbox" className="ff-only" id="pat-howto-2" />
+          <label className={classNames('expansion-panel-label', Styles.howToHeader)} htmlFor="pat-howto-2">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span>2. Permissions</span>
+              <i tooltip-data="Expand" className="icon down-up-flip" />
+            </div>
+          </label>
+          <div className="expansion-panel-content">
+            <div className={classNames(Styles.info)}>
+              Choose only the permissions your tool needs:
+              <ul>
+                <li><code>workspace:read</code> – read CodeSpace details (e.g. status, project info).</li>
+                <li><code>workspace:deploy:staging</code> – trigger deployments to the Staging environment.</li>
+                <li><code>workspace:deploy:production</code> – trigger deployments to the Production environment.</li>
+              </ul>
+              A request is rejected (403) if the token lacks the required permission or the CodeSpace
+              is not in the token&apos;s scope.
+            </div>
+          </div>
+        </div>
+
+        <div className={classNames('expansion-panel')}>
+          <span className="animation-wrapper"></span>
+          <input type="checkbox" className="ff-only" id="pat-howto-3" />
+          <label className={classNames('expansion-panel-label', Styles.howToHeader)} htmlFor="pat-howto-3">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span>3. Create a token</span>
+              <i tooltip-data="Expand" className="icon down-up-flip" />
+            </div>
+          </label>
+          <div className="expansion-panel-content">
+            <div className={classNames(Styles.info)}>
+              <ol>
+                <li>Click &quot;Create new PAT&quot;.</li>
+                <li>Select the CodeSpace(s) the token should be allowed to access.</li>
+                <li>Select the permission(s).</li>
+                <li>
+                  Optionally add a comment (max. 50 characters) to remember what the token is used for,
+                  e.g. &quot;Jenkins pipeline&quot;.
+                </li>
+                <li>
+                  Click Create. The full token is shown ONLY ONCE – copy it immediately and store it
+                  in a secure place (e.g. your CI secret store / vault).
+                </li>
+              </ol>
+              After closing the dialog, only the masked value (<code>cs_pat_…****xxxx</code>) is visible.
+              <br /><br />
+              <strong>Note:</strong> the CodeSpace selection is fixed at creation. If you need access to another
+              CodeSpace later, create a new token.
+            </div>
+          </div>
+        </div>
+
+        <div className={classNames('expansion-panel')}>
+          <span className="animation-wrapper"></span>
+          <input type="checkbox" className="ff-only" id="pat-howto-4" />
+          <label className={classNames('expansion-panel-label', Styles.howToHeader)} htmlFor="pat-howto-4">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span>4. Use the token</span>
+              <i tooltip-data="Expand" className="icon down-up-flip" />
+            </div>
+          </label>
+          <div className="expansion-panel-content">
+            <div className={classNames(Styles.info)}>
+              Send the token as a Bearer token in the <code>Authorization</code> header when calling the
+              External CodeSpace API:
+              <pre>Authorization: Bearer cs_pat_v1_xxxxxxxxxxxxxxxx</pre>
+              Available operations:
+              <ul>
+                <li>Get CodeSpace details – requires <code>workspace:read</code>.</li>
+                <li>Trigger a deployment (Staging or Production) – requires the matching deploy permission.</li>
+              </ul>
+              For the exact endpoints, request parameters, request/response examples and to try the API
+              out, open the API documentation:
+              <br />
+              <a href={swaggerUrl} target="_blank" rel="noopener noreferrer">External CodeSpace API (Swagger)</a>
+            </div>
+          </div>
+        </div>
+
+        <div className={classNames('expansion-panel')}>
+          <span className="animation-wrapper"></span>
+          <input type="checkbox" className="ff-only" id="pat-howto-5" />
+          <label className={classNames('expansion-panel-label', Styles.howToHeader)} htmlFor="pat-howto-5">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span>5. Limits and behaviour</span>
+              <i tooltip-data="Expand" className="icon down-up-flip" />
+            </div>
+          </label>
+          <div className="expansion-panel-content">
+            <div className={classNames(Styles.info)}>
+              <ul>
+                <li>
+                  Rate limit: each token can make a limited number of requests in a short time window
+                  (by default 5 requests per 7 seconds). Requests above the limit are rejected (HTTP 429) –
+                  add a short wait/retry in your scripts.
+                </li>
+                <li>Tokens do not expire automatically (&quot;Never expires&quot;). Revoke tokens you no longer need.</li>
+                <li>After revocation, a token may take a few minutes to stop working everywhere.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className={classNames('expansion-panel')}>
+          <span className="animation-wrapper"></span>
+          <input type="checkbox" className="ff-only" id="pat-howto-6" />
+          <label className={classNames('expansion-panel-label', Styles.howToHeader)} htmlFor="pat-howto-6">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span>6. Revoke a token</span>
+              <i tooltip-data="Expand" className="icon down-up-flip" />
+            </div>
+          </label>
+          <div className="expansion-panel-content">
+            <div className={classNames(Styles.info)}>
+              Click the revoke action next to a token in the list and confirm. Any tool using that
+              token will lose access. Revoke immediately if a token was shared or exposed by mistake,
+              then create a new one.
+            </div>
+          </div>
+        </div>
+
+        <div className={classNames('expansion-panel')}>
+          <span className="animation-wrapper"></span>
+          <input type="checkbox" className="ff-only" id="pat-howto-7" />
+          <label className={classNames('expansion-panel-label', Styles.howToHeader)} htmlFor="pat-howto-7">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span>7. Security best practices / Troubleshooting</span>
+              <i tooltip-data="Expand" className="icon down-up-flip" />
+            </div>
+          </label>
+          <div className="expansion-panel-content">
+            <div className={classNames(Styles.info)}>
+              <ul>
+                <li>Treat a PAT like a password: never commit it to Git, never paste it in chats or tickets.</li>
+                <li>Use one token per tool/pipeline and add a comment, so you can revoke it individually.</li>
+                <li>Grant the minimum permissions; avoid production deploy permission unless required.</li>
+                <li>401 Unauthorized: token missing, malformed, revoked or invalid – check the header and create a new token if needed.</li>
+                <li>403 Forbidden: token lacks the required permission, the CodeSpace is not in its scope, or you are no longer owner/collaborator of that CodeSpace.</li>
+                <li>429 Too Many Requests: rate limit hit – retry after a few seconds.</li>
+              </ul>
+              Need help? Reach us via the{' '}
+              <a href={Envs.CODESPACE_TEAMS_LINK} target="_blank" rel="noopener noreferrer">Teams channel</a>
+              {' '}or{' '}
+              <a href={Envs.CODESPACE_MATTERMOST_LINK} target="_blank" rel="noopener noreferrer">Mattermost channel</a>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   const createModalContent = (
     <div className={Styles.modalContent}>
       <header className={Styles.modalHeader}>
@@ -318,15 +507,17 @@ const DeveloperOptions = () => {
                   <span>&nbsp;Create new PAT</span>
                 </button>
                 <span className={Styles.headerSeparator}>|</span>
-                <button
-                  className={classNames('btn btn-primary', Styles.configIcon)}
-                  type="button"
-                  disabled
-                >
-                  <span>How to use?</span>
-                </button>
               </>
             )}
+            <button
+              className={classNames('btn btn-primary', Styles.configIcon)}
+              type="button"
+              tooltip-data="How to use CodeSpace PATs"
+              onClick={() => setShowHowToModal(true)}
+            >
+              <i className={classNames('icon mbc-icon alert circle')} />
+              <span>How to use?</span>
+            </button>
           </div>
         </Caption>
         <div className={Styles.content}>
@@ -350,7 +541,7 @@ const DeveloperOptions = () => {
                 <thead>
                   <tr className={classNames('header-row', Styles.tableTitle)}>
                     <th>
-                      <label>Version No.</label>
+                      <label>Version</label>
                     </th>
                     <th onClick={() => sortByColumn('displaySuffix', sortBy.nextSortType)}>
                       <label
@@ -408,7 +599,7 @@ const DeveloperOptions = () => {
                           )}
                         </td>
                         <td className={classNames('wrap-text')}>
-                          <div className={Styles.tagColumn}>
+                          <div className={Styles.rowTagColumn}>
                             {(token.codeSpaces || []).slice(0, 3).map((codeSpaceName, idx) => (
                               <div key={idx} className="chips read-only">
                                 <label className="name">{codeSpaceName}</label>
@@ -485,6 +676,18 @@ const DeveloperOptions = () => {
           hideCloseButton
           modalWidth="65%"
           content={createModalContent}
+        />
+      )}
+      {showHowToModal && (
+        <InfoModal
+          title={'How to use CodeSpace Personal Access Tokens'}
+          modalWidth={'60%'}
+          modalStyle={{
+            maxWidth: '70%',
+          }}
+          show={showHowToModal}
+          content={HowToUseModalContent}
+          onCancel={() => setShowHowToModal(false)}
         />
       )}
       {showRevealModal && (
