@@ -169,6 +169,118 @@ paths:
         500:
           description: "Internal error"
 
+  /codespaces/{id}/logs:
+    get:
+      tags:
+        - "external-codespaces"
+      summary: "Get build/deploy logs for a codespace."
+      description: "Returns build and deployment audit logs for the codespace identified by its workspace id, if the personal access token is authorized to access it."
+      operationId: "getCodespaceLogs"
+      parameters:
+        - name: "id"
+          in: "path"
+          description: "Workspace id of the codespace whose logs are to be retrieved."
+          required: true
+          type: "string"
+      responses:
+        200:
+          description: "Returns the build/deploy logs."
+          schema:
+            $ref: "#/definitions/LogsListResponseVO"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Forbidden - token is not authorized to access this codespace."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        404:
+          description: "Not found - no codespace exists with the given id."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        500:
+          description: "Internal error"
+
+  /codespaces/{id}/deployment-status/{environment}:
+    get:
+      tags:
+        - "external-codespaces"
+      summary: "Get live deployment status for a codespace."
+      description: "Returns the current deployment status (reconciled with ArgoCD) for the given environment of the codespace, if the personal access token is authorized to access it."
+      operationId: "getDeploymentStatus"
+      parameters:
+        - name: "id"
+          in: "path"
+          description: "Workspace id of the codespace."
+          required: true
+          type: "string"
+        - name: "environment"
+          in: "path"
+          description: "Target environment to check deployment status for."
+          required: true
+          type: "string"
+          enum: [int, prod]
+      responses:
+        200:
+          description: "Returns the deployment status details."
+          schema:
+            $ref: "#/definitions/ExternalDeploymentStatusVO"
+        400:
+          description: "Bad Request - unknown environment."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Forbidden - token is not authorized to access this codespace."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        404:
+          description: "Not found - no codespace exists with the given id."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        500:
+          description: "Internal error"
+
+  /codespaces/{id}/build/{version}:
+    delete:
+      tags:
+        - "external-codespaces"
+      summary: "Delete/modify a build version of a codespace."
+      description: "Deletes the given build version's retained image for the codespace, if the personal access token has the required build-management permission."
+      operationId: "deleteCodespaceBuildVersion"
+      parameters:
+        - name: "id"
+          in: "path"
+          description: "Workspace id of the codespace."
+          required: true
+          type: "string"
+        - name: "version"
+          in: "path"
+          description: "Build version to delete (e.g. int-1, prod-2)."
+          required: true
+          type: "string"
+      responses:
+        200:
+          description: "Returns message of success or failure"
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        400:
+          description: "Bad Request - no project found with the given name."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        401:
+          description: "Request does not have sufficient credentials."
+        403:
+          description: "Forbidden - token is not authorized to modify builds for this codespace."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        404:
+          description: "Not found - no codespace exists with the given id."
+          schema:
+            $ref: "#/definitions/GenericMessage"
+        500:
+          description: "Internal error"
+
 definitions:
   ExternalDeploymentInfo:
     type: object
@@ -241,3 +353,135 @@ definitions:
       message:
         type: string
         description: "message"
+
+  BuildAuditVO:
+    type: object
+    properties:
+      buildStatus:
+        type: string
+        description: "Status of the build - BUILD_REQUESTED,BUILD_SUCCESS,BUILD_FAILED."
+      version:
+        type: string
+        description: "version of the build"
+      triggeredBy:
+        type: string
+      triggeredOn:
+        type: string
+        format: date
+      comments:
+        type: string
+      commitId:
+        type: string
+      imageDeleted:
+        type: boolean
+      keepBuildImage:
+        type: boolean
+      gitjobRunID:
+        type: string
+
+  DeploymentAuditVO:
+    type: object
+    properties:
+      triggeredBy:
+        type: string
+      triggeredOn:
+        type: string
+        format: date
+      deploymentStatus:
+        type: string
+      deployedOn:
+        type: string
+        format: date
+      branch:
+        type: string
+      commitId:
+        type: string
+      version:
+        type: string
+      gitjobRunID:
+        type: string
+
+  CodeServerBuildDeployVO:
+    type: object
+    properties:
+      id:
+        type: string
+      status:
+        type: string
+      projectName:
+        type: string
+      intBuildAuditLogs:
+        type: array
+        items:
+          $ref: "#/definitions/BuildAuditVO"
+      prodBuildAuditLogs:
+        type: array
+        items:
+          $ref: "#/definitions/BuildAuditVO"
+      intDeploymentAuditLogs:
+        type: array
+        items:
+          $ref: "#/definitions/DeploymentAuditVO"
+      prodDeploymentAuditLogs:
+        type: array
+        items:
+          $ref: "#/definitions/DeploymentAuditVO"
+
+  LogsListResponseVO:
+    type: object
+    properties:
+      data:
+        $ref: "#/definitions/CodeServerBuildDeployVO"
+      success:
+        type: string
+      errors:
+        type: array
+        items:
+          $ref: "#/definitions/MessageDescription"
+      warnings:
+        type: array
+        items:
+          $ref: "#/definitions/MessageDescription"
+
+  ExternalDeploymentStatusVO:
+    type: object
+    description: "Snapshot of deployment status, reconciled with ArgoCD where available."
+    properties:
+      projectName:
+        type: string
+      environment:
+        type: string
+      currentStatus:
+        type: string
+        description: "Reconciled status, e.g. DEPLOY_REQUESTED, DEPLOYING, DEPLOYED, DEPLOYMENT_FAILED, NOT_FOUND, ERROR."
+      branch:
+        type: string
+      deployedOn:
+        type: string
+        format: date
+      deployedBy:
+        type: string
+      deploymentUrl:
+        type: string
+      commitId:
+        type: string
+      triggeredBy:
+        type: string
+      triggeredOn:
+        type: string
+        format: date
+      version:
+        type: string
+      argocdHealthStatus:
+        type: string
+      newPodCrashLooping:
+        type: boolean
+      deployingThresholdExceeded:
+        type: boolean
+      userCancelled:
+        type: boolean
+      message:
+        type: string
+      timestamp:
+        type: string
+        format: date

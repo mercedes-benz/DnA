@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.daimler.data.application.auth.PatPermissions;
+import com.daimler.data.controller.BuildDeployController;
+import com.daimler.data.controller.DeploymentStatusSseController;
 import com.daimler.data.controller.WorkspaceController;
 import com.daimler.data.controller.exceptions.GenericMessage;
 import com.daimler.data.controller.exceptions.MessageDescription;
@@ -26,10 +28,16 @@ public class ExternalCodespaceServiceImpl implements ExternalCodespaceService {
 
 	private final WorkspaceService workspaceService;
 	private final WorkspaceController workspaceController;
+	private final BuildDeployController buildDeployController;
+	private final DeploymentStatusSseController deploymentStatusSseController;
 
-	public ExternalCodespaceServiceImpl(WorkspaceService workspaceService, WorkspaceController workspaceController) {
+	public ExternalCodespaceServiceImpl(WorkspaceService workspaceService, WorkspaceController workspaceController,
+			BuildDeployController buildDeployController,
+			DeploymentStatusSseController deploymentStatusSseController) {
 		this.workspaceService = workspaceService;
 		this.workspaceController = workspaceController;
+		this.buildDeployController = buildDeployController;
+		this.deploymentStatusSseController = deploymentStatusSseController;
 	}
 
 	@Override
@@ -115,6 +123,58 @@ public class ExternalCodespaceServiceImpl implements ExternalCodespaceService {
 		return workspaceController.deployWorkspaceProject(workspaceId, deployRequestDto);
 	}
 
+	@Override
+	public ResponseEntity<?> getCodespaceLogs(String userId, List<String> patCodeSpaceProjectNames,
+			String workspaceId) {
+		ExternalCodespaceResult accessResult = getCodespace(userId, patCodeSpaceProjectNames, workspaceId);
+		ResponseEntity<GenericMessage> accessError = toAccessError(accessResult, workspaceId);
+		if (accessError != null) {
+			return accessError;
+		}
+		String projectName = accessResult.getData().getProjectName();
+		log.info("External PAT getCodespaceLogs, userId={} workspaceId={} projectName={}", userId, workspaceId,
+				projectName);
+		return buildDeployController.getBuildLogsByProjectName(projectName);
+	}
+
+	@Override
+	public ResponseEntity<?> getDeploymentStatus(String userId, List<String> patCodeSpaceProjectNames,
+			String workspaceId, String environment) {
+		ExternalCodespaceResult accessResult = getCodespace(userId, patCodeSpaceProjectNames, workspaceId);
+		ResponseEntity<GenericMessage> accessError = toAccessError(accessResult, workspaceId);
+		if (accessError != null) {
+			return accessError;
+		}
+		if (!"int".equalsIgnoreCase(environment) && !"prod".equalsIgnoreCase(environment)) {
+			return badRequest("Bad request: unknown environment '" + environment + "'");
+		}
+		String projectName = accessResult.getData().getProjectName();
+		log.info("External PAT getDeploymentStatus, userId={} workspaceId={} projectName={} environment={}", userId,
+				workspaceId, projectName, environment);
+		return ResponseEntity.ok(deploymentStatusSseController.getDeploymentStatusData(projectName, environment));
+	}
+
+	@Override
+	public ResponseEntity<?> deleteCodespaceBuildVersion(String userId, List<String> patPermissions,
+			List<String> patCodeSpaceProjectNames, String workspaceId, String version) {
+		if (patPermissions == null || !patPermissions.contains(PatPermissions.MANAGE_BUILDS)) {
+			log.warn(
+					"External PAT deleteCodespaceBuildVersion denied, userId={} workspaceId={} reason=insufficient_permission",
+					userId, workspaceId);
+			return forbidden("Forbidden: this token does not have the '" + PatPermissions.MANAGE_BUILDS
+					+ "' authority required to modify build versions");
+		}
+		ExternalCodespaceResult accessResult = getCodespace(userId, patCodeSpaceProjectNames, workspaceId);
+		ResponseEntity<GenericMessage> accessError = toAccessError(accessResult, workspaceId);
+		if (accessError != null) {
+			return accessError;
+		}
+		String projectName = accessResult.getData().getProjectName();
+		log.info("External PAT deleteCodespaceBuildVersion, userId={} workspaceId={} projectName={} version={}",
+				userId, workspaceId, projectName, version);
+		return buildDeployController.deleteBuild(projectName, version);
+	}
+
 	private ExternalCodespaceInfoVO toInfo(CodeServerWorkspaceVO workspace) {
 		ExternalCodespaceInfoVO info = new ExternalCodespaceInfoVO();
 		info.setWorkspaceId(workspace.getWorkspaceId());
@@ -149,9 +209,26 @@ public class ExternalCodespaceServiceImpl implements ExternalCodespaceService {
 		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorMessage(message));
 	}
 
+	private ResponseEntity<GenericMessage> badRequest(String message) {
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorMessage(message));
+	}
+
 	private GenericMessage errorMessage(String message) {
 		GenericMessage response = new GenericMessage();
 		response.addErrors(new MessageDescription(message));
 		return response;
+	}
+
+	private ResponseEntity<GenericMessage> toAccessError(ExternalCodespaceResult accessResult, String workspaceId) {
+		if (accessResult.getStatus() == ExternalCodespaceResult.Status.NOT_FOUND) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND)
+					.body(errorMessage("Codespace not found: no codespace exists with id '" + workspaceId + "'"));
+		}
+		if (accessResult.getStatus() == ExternalCodespaceResult.Status.FORBIDDEN) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN)
+					.body(errorMessage("Forbidden: this token is not authorized to access codespace '" + workspaceId
+							+ "'. The token is scoped to specific projects and does not cover this codespace"));
+		}
+		return null;
 	}
 }
