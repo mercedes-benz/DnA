@@ -205,16 +205,11 @@
 }
 
 .rowTagColumn {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  max-width: 100%;
+  display: inline-flex;
+  flex-wrap: wrap;
 
   > div {
-    flex: 0 0 auto;
     margin: 5px 5px 5px 0;
-    white-space: nowrap;
   }
 }
 
