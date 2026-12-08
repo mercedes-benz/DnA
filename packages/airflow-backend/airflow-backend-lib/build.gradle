@@ -160,7 +160,8 @@ dependencies {
 	implementation platform('com.amazonaws:aws-java-sdk-bom:1.11.908')
     implementation 'com.amazonaws:aws-java-sdk-s3'
     implementation 'xyz.capybara:clamav-client:2.0.2'
-    
+
+	
 	repositories {
 	    maven {
 	        url System.getenv('ARTIFACTORY_URL')
