@@ -232,7 +232,7 @@ class PatAuthorizationInterceptorTest {
 		when(details.getProjectOwner()).thenReturn(creatorIsMember ? owner : null);
 		when(owner.getId()).thenReturn(creatorIsMember ? "creator" : "someone-else");
 		when(details.getProjectCollaborators()).thenReturn(Collections.emptyList());
-		when(workspaceService.getById("creator", workspaceId)).thenReturn(workspace);
+		when(workspaceService.findByWorkspaceId(workspaceId)).thenReturn(workspace);
 	}
 
 	private PatPayload payload(String userId, int version, List<String> permissions) {
