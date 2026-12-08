@@ -161,15 +161,15 @@ public class FabricWorkspaceController implements FabricWorkspacesApi, LovsApi
 			responseVO.setResponses(errorMessage);
 			return new ResponseEntity<>(responseVO, HttpStatus.BAD_REQUEST);
 		}
-		if(workspaceRequestVO!=null && workspaceRequestVO.getName()!=null && workspaceRequestVO.getName().matches(".*[^a-zA-Z0-9-_].*")) {
-			log.error("Fabric workspace project name {} may only consist of letters, numbers, hyphens, or an underscore. Please send valid input",workspaceRequestVO.getName());
-			MessageDescription invalidMsg = new MessageDescription("Fabric workspace project may only consist of letters, numbers, hyphens, or an underscore. Please send valid input");
-			errorMessage.setSuccess(HttpStatus.BAD_REQUEST.name());
-			errorMessage.addErrors(invalidMsg);
-			responseVO.setData(workspaceRequestVO);
-			responseVO.setResponses(errorMessage);
-			return new ResponseEntity<>(responseVO, HttpStatus.BAD_REQUEST);
-		}
+		// if(workspaceRequestVO!=null && workspaceRequestVO.getName()!=null && workspaceRequestVO.getName().matches(".*[^a-zA-Z0-9-_].*")) {
+		// 	log.error("Fabric workspace project name {} may only consist of letters, numbers, hyphens, or an underscore. Please send valid input",workspaceRequestVO.getName());
+		// 	MessageDescription invalidMsg = new MessageDescription("Fabric workspace project may only consist of letters, numbers, hyphens, or an underscore. Please send valid input");
+		// 	errorMessage.setSuccess(HttpStatus.BAD_REQUEST.name());
+		// 	errorMessage.addErrors(invalidMsg);
+		// 	responseVO.setData(workspaceRequestVO);
+		// 	responseVO.setResponses(errorMessage);
+		// 	return new ResponseEntity<>(responseVO, HttpStatus.BAD_REQUEST);
+		// }
 
 		// if(workspaceRequestVO.getSecondaryRoleApproverId()!=null && !"".equalsIgnoreCase(workspaceRequestVO.getSecondaryRoleApproverId()))
 		// {
