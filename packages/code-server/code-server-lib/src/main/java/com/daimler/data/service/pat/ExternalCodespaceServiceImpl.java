@@ -49,18 +49,17 @@ public class ExternalCodespaceServiceImpl implements ExternalCodespaceService {
 					workspaceId);
 			return ExternalCodespaceResult.notFound();
 		}
-		CodeServerWorkspaceVO workspace = workspaceService.getById(userId, workspaceId);
-		if (workspace == null || workspace.getProjectDetails() == null) {
+		if (existing.getProjectDetails() == null) {
 			log.warn("External PAT getCodespace denied, userId={} workspaceId={} reason=pat_not_authorized_for_codespace",
 					userId, workspaceId);
 			return ExternalCodespaceResult.forbidden();
 		}
-		if (!isInPatScope(workspace, patCodeSpaceProjectNames)) {
+		if (!isInPatScope(existing, patCodeSpaceProjectNames)) {
 			log.warn("External PAT getCodespace denied, userId={} workspaceId={} reason=project_not_in_pat_scope",
 					userId, workspaceId);
 			return ExternalCodespaceResult.forbidden();
 		}
-		return ExternalCodespaceResult.found(toInfo(workspace));
+		return ExternalCodespaceResult.found(toInfo(existing));
 	}
 
 	@Override
