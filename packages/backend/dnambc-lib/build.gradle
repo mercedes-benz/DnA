@@ -46,6 +46,8 @@ apply plugin: 'groovy'
 apply plugin: "org.sonarqube"
 apply plugin: "org.hidetake.swagger.generator"
 
+ext['graphql-java.version'] = '10.0'
+
 repositories {
     maven {
         url System.getenv('ARTIFACTORY_URL')
@@ -935,7 +937,7 @@ dependencies {
         exclude (group: 'com.fasterxml.jackson.core')
     }
     // https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-core
-    implementation group: 'com.fasterxml.jackson.core', name: 'jackson-core', version: '2.12.3'
+    implementation group: 'com.fasterxml.jackson.core', name: 'jackson-core'
 	
     implementation group: 'com.graphql-java', name: 'graphql-java-extended-scalars', version: '1.0'
 

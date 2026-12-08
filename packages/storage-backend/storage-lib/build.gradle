@@ -147,7 +147,7 @@ dependencies {
     implementation group: 'io.jsonwebtoken', name: 'jjwt', version: '0.9.1'
     annotationProcessor 'org.projectlombok:lombok:1.18.22'
 
-    implementation group: 'com.fasterxml.jackson.core', name: 'jackson-core', version: '2.12.3'
+    implementation group: 'com.fasterxml.jackson.core', name: 'jackson-core'
     
     implementation("io.minio:minio:8.4.6")
     // https://mvnrepository.com/artifact/io.minio/minio-admin
