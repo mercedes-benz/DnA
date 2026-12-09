@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -169,37 +170,54 @@ public class PatAuthorizationInterceptor implements HandlerInterceptor {
 	private boolean hasWorkspaceAccess(HttpServletRequest request, PatPayload payload) {
 		Object pathVariables = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
 		if (!(pathVariables instanceof Map<?, ?>)) {
+			log.info("PAT hasWorkspaceAccess - ENTRY: userId={} - no path variables present, skipping workspace check",
+					payload.getUserId());
 			return true;
 		}
 		Object workspaceId = ((Map<?, ?>) pathVariables).get("id");
 		if (workspaceId == null) {
+			log.info("PAT hasWorkspaceAccess - ENTRY: userId={} - no 'id' path variable present, skipping workspace check",
+					payload.getUserId());
 			return true;
 		}
+		log.info("PAT hasWorkspaceAccess - ENTRY: userId={} workspaceId={} tokenScopedProjects={}", payload.getUserId(),
+				workspaceId, payload.getCodeSpaceProjectNames());
 		try {
 			CodeServerWorkspaceVO workspace = workspaceService.findByWorkspaceId(String.valueOf(workspaceId));
 			if (workspace == null || workspace.getWorkspaceId() == null || workspace.getProjectDetails() == null) {
+				log.warn("PAT workspace access denied, userId={} workspaceId={} reason=workspace_not_found_or_no_project_details workspaceNull={} projectDetailsNull={}",
+						payload.getUserId(), workspaceId, workspace == null,
+						workspace != null && workspace.getProjectDetails() == null);
 				return false;
 			}
 			String projectName = workspace.getProjectDetails().getProjectName();
+			log.info("PAT hasWorkspaceAccess - resolved workspace, userId={} workspaceId={} projectName={}",
+					payload.getUserId(), workspace.getWorkspaceId(), projectName);
 			if (projectName == null || payload.getCodeSpaceProjectNames() == null
 					|| !payload.getCodeSpaceProjectNames().contains(projectName)) {
-				log.warn("PAT workspace access denied, userId={} workspaceId={} reason=project_not_in_scope",
-						payload.getUserId(), workspace.getWorkspaceId());
+				log.warn("PAT workspace access denied, userId={} workspaceId={} projectName={} tokenScopedProjects={} reason=project_not_in_scope",
+						payload.getUserId(), workspace.getWorkspaceId(), projectName, payload.getCodeSpaceProjectNames());
 				return false;
 			}
 			String creator = payload.getUserId();
-			boolean owner = workspace.getProjectDetails().getProjectOwner() != null
-					&& Objects.equals(creator, workspace.getProjectDetails().getProjectOwner().getId());
-			boolean collaborator = workspace.getProjectDetails().getProjectCollaborators() != null
-					&& workspace.getProjectDetails().getProjectCollaborators().stream()
-							.anyMatch(user -> Objects.equals(creator, user.getId()));
+			String ownerId = workspace.getProjectDetails().getProjectOwner() != null
+					? workspace.getProjectDetails().getProjectOwner().getId() : null;
+			boolean owner = ownerId != null && Objects.equals(creator, ownerId);
+			List<String> collaboratorIds = workspace.getProjectDetails().getProjectCollaborators() == null
+					? Collections.emptyList()
+					: workspace.getProjectDetails().getProjectCollaborators().stream()
+							.map(user -> user == null ? null : user.getId()).collect(Collectors.toList());
+			boolean collaborator = collaboratorIds.stream().anyMatch(id -> Objects.equals(creator, id));
+			log.info("PAT hasWorkspaceAccess - ownership check, userId={} workspaceId={} ownerId={} owner={} collaboratorIds={} collaborator={}",
+					creator, workspace.getWorkspaceId(), ownerId, owner, collaboratorIds, collaborator);
 			if (!(owner || collaborator)) {
 				log.warn("PAT workspace access denied, userId={} workspaceId={} reason=not_owner_or_collaborator",
 						payload.getUserId(), workspace.getWorkspaceId());
 			}
 			return owner || collaborator;
 		} catch (Exception e) {
-			log.warn("Error evaluating PAT workspace access for userId={}", payload.getUserId(), e);
+			log.warn("Error evaluating PAT workspace access for userId={} workspaceId={}", payload.getUserId(),
+					workspaceId, e);
 			return false;
 		}
 	}
