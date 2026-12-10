@@ -49,6 +49,9 @@ public class ServiceDowntimeService {
             newEntity.setDetectedAt(now);
             return newEntity;
         });
+          if (!entity.isActive()) {
+            entity.setDetectedAt(now);
+        }
         entity.setMessage(message);
         entity.setActive(true);
         entity.setLastChecked(now);

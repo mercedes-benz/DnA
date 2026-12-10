@@ -80,7 +80,7 @@ public class ServiceDowntimeDetectorJob {
                 "ALICE Auth service is unavailable. User entitlement checks may fail."));
         runCheck("SSO", () -> checkHttpService("SSO", ssoUrl, "/.well-known/openid-configuration",
                 "SSO service is unavailable. Login and authentication may be affected."));
-        runCheck("Vault", () -> checkHttpService("Vault", vaultBaseUrl, "/healthz",
+        runCheck("Vault", () -> checkHttpService("Vault", vaultBaseUrl, "/healthz?checkVault=true",
                 "Vault service is unavailable. Secret management operations may fail."));
         // runCheck("ArgoCD / Cluster", this::checkArgoCd);
          runCheck("ArgoCD / Cluster", () -> checkHttpService("ArgoCD / Cluster", argoCdService.getArgocdBaseUrl(),
