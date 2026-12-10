@@ -119,7 +119,8 @@ public class ExternalCodespaceServiceImpl implements ExternalCodespaceService {
 
 		log.info("External PAT deployCodespace triggered, userId={} workspaceId={} targetEnvironment={}", userId,
 				workspaceId, targetEnvironment);
-		return workspaceController.deployWorkspaceProject(workspaceId, deployRequestDto);
+		CodeServerWorkspaceVO dbCodespaceEntity = workspaceService.findByWorkspaceId(workspaceId);
+		return workspaceController.deployWorkspaceProject(dbCodespaceEntity.getId(), deployRequestDto);
 	}
 
 	@Override
