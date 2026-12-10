@@ -45,6 +45,7 @@ class ExternalCodespaceControllerTest {
 		workspaceService = mock(WorkspaceService.class);
 
 		CodeServerWorkspaceVO workspace = new CodeServerWorkspaceVO();
+		workspace.setId("workspace-1");
 		workspace.setWorkspaceId("workspace-1");
 		CodeServerProjectDetailsVO projectDetails = new CodeServerProjectDetailsVO();
 		projectDetails.setProjectName("project-1");
