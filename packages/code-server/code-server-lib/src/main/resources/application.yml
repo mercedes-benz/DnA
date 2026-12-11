@@ -299,6 +299,8 @@ deployment:
   statusMonitorSeconds: ${DEPLOYMENT_STATUS_MONITOR_SECONDS:20}
   hardRefreshEnabled: ${DEPLOYMENT_HARD_REFRESH_ENABLED:false}
 
+  
+
 downtime:
   check:
     intervalSeconds: ${DOWNTIME_CHECK_INTERVAL_SECONDS:XXXX}
