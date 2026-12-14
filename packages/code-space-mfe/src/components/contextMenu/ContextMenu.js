@@ -11,11 +11,8 @@ import ProgressIndicator from '../../common/modules/uilab/js/src/progress-indica
 import { CodeSpaceApiClient } from '../../apis/codespace.api';
 import Notification from '../../common/modules/uilab/js/src/notification';
 import {
-  // buildLogViewURL,
-  // buildGitJobLogViewURL,
-  buildLogViewAWSURL,
-  buildGitJobLogViewAWSURL,
   buildGitUrl,
+  buildGitJobLogViewAWSURL,
 } from '../../Utility/utils';
 import DeployedAppConfigModal from '../deployedAppConfigModal/DeployedAppConfigModal';
 import { needsIntMigration } from '../intMigrationModal/IntMigrationModal';
@@ -35,11 +32,11 @@ const ContextMenu = (props) => {
   const [showProdActions, setShowProdActions] = useState(false);
   const [showDoraMetricsModal, setShowDoraMetricsModal] = useState(false);
   const [showVaultManagementModal, setShowVaultManagementModal] = useState(false);
-  const [isStaging, setIsStaging] = useState(false);
   const [showAuditLogsModal, setShowAuditLogsModal] = useState(false);
   const [env, setEnv] = useState('');
   const [showRestartModal, setShowRestartModal] = useState(false);
   const [showDeployedAppConfigModal, setShowDeployedAppConfigModal] = useState(false);
+  const [isStaging, setIsStaging] = useState(false);
 
   const intDeployingInProgress =
     intDeploymentDetails?.lastDeploymentStatus === 'DEPLOY_REQUESTED' ||
@@ -173,40 +170,21 @@ const ContextMenu = (props) => {
 
   const handleApplicationLogsClick = () => {
     const projectName = projectDetails?.projectName;
-    const workspaceIds = [...new Set([codeSpace?.workspaceId, codeSpace?.id].filter(Boolean))];
-    const userEmails = [...new Set([
-      projectDetails?.projectOwner?.email,
-      ...(projectDetails?.projectCollaborators || []).map((collaborator) => collaborator?.email),
-      props?.userInfo?.email,
-    ].filter(Boolean))];
+    const dashboardHost = Envs.GRAFANA_DASHBOARD_BASE_URL?.replace(/\/$/, '');
+    const dashboardUrl = dashboardHost && projectDetails?.grafanaDashboardUid && projectName
+      ? `${dashboardHost}/d/${encodeURIComponent(projectDetails.grafanaDashboardUid)}/${encodeURIComponent(projectName.toLowerCase())}?orgId=${encodeURIComponent(Envs.GRAFANA_ORG_ID)}`
+      : '';
 
-    const payload = {
-      project_name: projectName,
-      user_emails: userEmails,
-      workspace_ids: workspaceIds,
-    };
+    if (!dashboardUrl) {
+      Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
+      return;
+    }
 
-    console.log('Harbor dashboard API payload:', payload);
+    const dashboardTab = window.open(dashboardUrl, '_blank');
 
-    CodeSpaceApiClient.submitHarborDashboardRequest(payload)
-      .then((res) => {
-        const responseData = res?.data || {};
-        const dashboardUrl =
-          responseData?.url ||
-          responseData?.dashboard_url ||
-          responseData?.dashboardUrl ||
-          responseData?.data?.url ||
-          responseData?.data?.dashboard_url ||
-          responseData?.data?.dashboardUrl;
-
-        
-        console.log('Harbor dashboard URL:', dashboardUrl);
-        window.open(dashboardUrl, '_blank', 'noopener,noreferrer');
-      })
-      .catch((err) => {
-        console.error('Harbor dashboard API error:', err?.response || err);
-        Notification.show('Failed to fetch harbor dashboard data. Please try again later.', 'alert');
-      });
+    if (!dashboardTab) {
+      Notification.show('The Grafana dashboard popup was blocked. Please allow popups and try again.', 'alert');
+    }
   };
 
   const securedWithIAMContent = (
@@ -380,9 +358,7 @@ const ContextMenu = (props) => {
                 <li>
                   <a
                     target="_blank"
-                    href={
-                      buildGitJobLogViewAWSURL(intBuildDetails?.gitjobRunID)
-                    }
+                    href={buildGitJobLogViewAWSURL(intBuildDetails?.gitjobRunID)}
                     rel="noreferrer"
                   >
                     Last Build Logs{' '}
@@ -425,7 +401,19 @@ const ContextMenu = (props) => {
                       handleApplicationLogsClick()
                     }
                   >
-                    Application Logs  <i className="icon mbc-icon new-tab" />
+                    Application Logs{' '}
+                    <span
+                      className={Styles.grafanaHelp}
+                      tabIndex={0}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      ?
+                      <span className={Styles.grafanaTooltip}>
+                        <i className="icon mbc-icon info" />
+                        <span>Please log in to the Grafana portal using your assigned credentials. After successful login, you will be automatically redirected to the dashboard.</span>
+                      </span>
+                    </span>{' '}
+                    <i className="icon mbc-icon new-tab" />
                   </span>
                 </li>
               )}
@@ -533,9 +521,7 @@ const ContextMenu = (props) => {
                 <li>
                   <a
                     target="_blank"
-                    href={
-                      buildGitJobLogViewAWSURL(prodBuildDetails?.gitjobRunID)
-                    }
+                    href={buildGitJobLogViewAWSURL(prodBuildDetails?.gitjobRunID)}
                     rel="noreferrer"
                   >
                     Last Build Logs{' '}
@@ -575,12 +561,22 @@ const ContextMenu = (props) => {
                 <li>
                   <span
                     onClick={() =>
-                      handleApplicationLogsClick(
-                        buildLogViewAWSURL(prodDeployedUrl || projectDetails?.projectName.toLowerCase()),
-                      )
+                      handleApplicationLogsClick()
                     }
                   >
-                    Application Logs <i className="icon mbc-icon new-tab" />
+                    Application Logs{' '}
+                    <span
+                      className={Styles.grafanaHelp}
+                      tabIndex={0}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      ?
+                      <span className={Styles.grafanaTooltip}>
+                        <i className="icon mbc-icon info" />
+                        <span>Please log in to the Grafana portal using your assigned credentials. After successful login, you will be automatically redirected to the dashboard.</span>
+                      </span>
+                    </span>{' '}
+                    <i className="icon mbc-icon new-tab" />
                   </span>
                 </li>
               )}
