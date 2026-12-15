@@ -2047,11 +2047,38 @@ public class BaseFabricCatalogManagementService extends BaseCommonService<Fabric
                     org.springframework.http.HttpStatus.BAD_REQUEST);
         }
 
-        if (mirroredCatalogCustomRepo.findByCatalogName(request.getDataProductName()).isPresent()) {
-            log.warn("Mirrored catalog already exists for data product: {}", request.getDataProductName());
-            throw new RuntimeException("Mirrored catalog already exists for data product: " + request.getDataProductName(),
-                    HttpClientErrorException.create(org.springframework.http.HttpStatus.CONFLICT, "Conflict",
-                            new HttpHeaders(), new byte[0], null));
+        Optional<DdxMirroredCatalogProductNsql> existingOpt = mirroredCatalogCustomRepo.findByCatalogName(dataProductName);
+        if (existingOpt.isPresent()) {
+            DdxMirroredCatalogProductNsql existingEntity = existingOpt.get();
+            DdxMirroredCatalogProduct existingData = existingEntity.getData();
+            List<DdxGroupDetail> existingGroups = existingData.getDdxGroupDetails();
+            if (existingGroups != null && existingGroups.stream().anyMatch(group -> ddxGroup.equals(group.getGroupName()))) {
+                log.warn("Group {} already exists for data product {}", ddxGroup, dataProductName);
+                throw new RuntimeException("Mirrored catalog already exists for data product: " + dataProductName,
+                        HttpClientErrorException.create(org.springframework.http.HttpStatus.CONFLICT, "Conflict",
+                                new HttpHeaders(), new byte[0], null));
+            }
+
+            Map<String, String> uiliciousResponse = callUiliciousForMirroredCatalog(request, false);
+
+            DdxGroupDetail newGroupDetail = new DdxGroupDetail();
+            newGroupDetail.setGroupName(ddxGroup);
+            newGroupDetail.setGroupAddedStatus(ConstantsUtility.INPROGRESS_STATE);
+            newGroupDetail.setGrantPermissionStatus(ConstantsUtility.INPROGRESS_STATE);
+            newGroupDetail.setTestRunId(uiliciousResponse.get("testRunId"));
+            newGroupDetail.setMessage(ConstantsUtility.GROUP_ADDED_MESSAGE_IN_PROGRESS);
+            newGroupDetail.setAddedOn(new Date());
+            newGroupDetail.setUpdatedOn(new Date());
+
+            if (existingGroups == null) {
+                existingData.setDdxGroupDetails(new ArrayList<>());
+            }
+            existingData.getDdxGroupDetails().add(newGroupDetail);
+            existingEntity.setData(existingData);
+            mirroredCatalogRepo.save(existingEntity);
+
+            log.info("Added group {} to existing catalog {} with status {}", ddxGroup, catalogName, uiliciousResponse.get("groupAddedStatus"));
+            return buildMirroredCatalogResponse(existingData);
         }
 
         Map<String, String> uiliciousResponse = callUiliciousForMirroredCatalog(request, true);
