@@ -103,43 +103,32 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
 	 private String codeServerEnvValueAws;
  
 	 private UserInfoVO toUserInfoVO(UserInfo userInfo) {
+		 return toUserInfoVO(userInfo, false);
+	 }
+
+	 private UserInfoVO toUserInfoVO(UserInfo userInfo, boolean includeGrafanaFlags) {
 		 UserInfoVO vo = new UserInfoVO();
 		 if (userInfo != null) {
 			 BeanUtils.copyProperties(userInfo, vo);
-			 if(userInfo.getIsAdmin()!=null){
-				vo.setIsAdmin(userInfo.getIsAdmin());
-			 }
-			 else{
-				vo.setIsAdmin(false);
-			 }
-			 if(userInfo.getIsApprover()!=null){
-				vo.setIsApprover(userInfo.getIsApprover());
-			 }
-			 else{
-				vo.setIsApprover(false);
+			 vo.setIsAdmin(userInfo.getIsAdmin() != null ? userInfo.getIsAdmin() : Boolean.FALSE);
+			 vo.setIsApprover(userInfo.getIsApprover() != null ? userInfo.getIsApprover() : Boolean.FALSE);
+			 if (includeGrafanaFlags) {
+				vo.setIsGrafanaOnboarded(userInfo.getIsGrafanaOnboarded());
+			 } else {
+				vo.setIsGrafanaOnboarded(null);
 			 }
 		 }
 		 return vo;
 	 }
- 
+
 	 public UserInfo toUserInfo(UserInfoVO userInfo) {
 		 UserInfo entity = new UserInfo();
 		 if (userInfo != null) {
 			 BeanUtils.copyProperties(userInfo, entity);
-			 if(userInfo.isIsAdmin()!=null){
-				entity.setIsAdmin(userInfo.isIsAdmin());
-			 }
-			 else{
-				entity.setIsAdmin(false);
-			 }
-			 if(userInfo.isIsApprover()!=null){
-				entity.setIsApprover(userInfo.isIsApprover());
-			 }
-			 else{
-				entity.setIsApprover(false);
-			 }
+			 entity.setIsAdmin(userInfo.isIsAdmin() != null ? userInfo.isIsAdmin() : Boolean.FALSE);
+			 entity.setIsApprover(userInfo.isIsApprover() != null ? userInfo.isIsApprover() : Boolean.FALSE);
+			 entity.setIsGrafanaOnboarded(userInfo.isIsGrafanaOnboarded());
 		 }
-		
 		 return entity;
 	 }
  
@@ -780,8 +769,8 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
 						 vo.setIntiatedOn(isoFormat.parse(isoFormat.format(data.getIntiatedOn())));
 					 UserInfo codespaceUserDetails = data.getWorkspaceOwner();
 					 if (codespaceUserDetails != null) {
-						 UserInfoVO codespaceUser = this.toUserInfoVO(codespaceUserDetails);
-						 vo.setWorkspaceOwner(codespaceUser);
+							 UserInfoVO codespaceUser = this.toUserInfoVO(codespaceUserDetails, true);
+							 vo.setWorkspaceOwner(codespaceUser);
 					 }
 					 CodeServerProjectDetails projectDetails = data.getProjectDetails();
 					 CodeServerProjectDetailsVO projectDetailsVO = new CodeServerProjectDetailsVO();
