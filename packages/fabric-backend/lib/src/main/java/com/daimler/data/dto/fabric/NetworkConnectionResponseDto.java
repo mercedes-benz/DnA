@@ -2,6 +2,7 @@ package com.daimler.data.dto.fabric;
 
 import java.io.Serializable;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.AllArgsConstructor;
@@ -25,6 +26,8 @@ public class NetworkConnectionResponseDto implements Serializable {
     private String privacyLevel;
     private CredentialResponseDetailsDto credentialDetails;
     private ConnectionRecencyDto connectionRecency;
+    @JsonIgnore
+    private transient boolean existing;
 
     @Data
     @NoArgsConstructor

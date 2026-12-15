@@ -27,7 +27,10 @@
 
 package com.daimler.data.application.client;
 
+import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -51,6 +54,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import com.daimler.data.application.auth.UserStore;
@@ -92,6 +97,7 @@ import com.daimler.data.dto.fabric.WorkspacesCollectionDto;
 import com.daimler.data.util.ConstantsUtility;
 import com.databricks.sdk.service.provisioning.Credential;
 import com.databricks.sdk.service.provisioning.Network;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.daimler.data.dto.fabric.FabricSqlEndpointResponseDto;
@@ -1512,8 +1518,14 @@ public class FabricWorkspaceClient {
 			return responseDto;
 
 		} catch (HttpClientErrorException.Conflict e) {
-			log.error("Network connection {} already exists: {}", connectionName, e.getMessage());
-			throw new RuntimeException("Network connection already exists: " + connectionName, e);
+			log.warn("Network connection {} already exists in Fabric, fetching existing details", connectionName);
+			NetworkConnectionResponseDto existing = getNetworkConnectionByName(connectionName);
+			if (existing != null && existing.getId() != null) {
+				existing.setExisting(true);
+				log.info("Found existing Fabric network connection {} with id {}", connectionName, existing.getId());
+				return existing;
+			}
+			throw new RuntimeException("Network connection already exists but could not be retrieved: " + connectionName, e);
 		} catch (HttpClientErrorException e) {
 			log.error("HTTP error creating connection {}: status={}, body={}", connectionName, e.getStatusCode(), e.getResponseBodyAsString());
 			throw new RuntimeException("Failed to create network connection: " + e.getResponseBodyAsString(), e);
@@ -1522,6 +1534,49 @@ public class FabricWorkspaceClient {
 		} catch (Exception e) {
 			log.error("Failed to create connection {} with exception: {}", connectionName, e.getMessage());
 			throw new RuntimeException("Failed to create network connection: " + e.getMessage(), e);
+		}
+	}
+
+	public NetworkConnectionResponseDto getNetworkConnectionByName(String connectionName) {
+		String token = getToken();
+		if (token == null) {
+			throw new RuntimeException("Failed to obtain authentication token for listing network connections");
+		}
+
+		HttpHeaders headers = new HttpHeaders();
+		headers.setBearerAuth(token);
+		HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
+		String connectionUrl = fabricBaseUrl + "/connections";
+		String pageUrl = connectionUrl;
+		ObjectMapper objectMapper = new ObjectMapper();
+
+		try {
+			while (true) {
+				JsonNode body = proxyRestTemplate.exchange(URI.create(pageUrl), HttpMethod.GET,
+						requestEntity, JsonNode.class).getBody();
+				if (body == null) {
+					return null;
+				}
+
+				for (JsonNode item : body.path("value")) {
+					if (connectionName.equalsIgnoreCase(item.path("displayName").asText())) {
+						return objectMapper.treeToValue(item, NetworkConnectionResponseDto.class);
+					}
+				}
+
+				String continuationToken = body.path("continuationToken").asText("");
+				if (continuationToken.isEmpty()) {
+					return null;
+				}
+				pageUrl = connectionUrl + "?continuationToken="
+						+ URLEncoder.encode(continuationToken, StandardCharsets.UTF_8);
+			}
+		} catch (RestClientResponseException e) {
+			log.error("HTTP error fetching network connection {}: status={}", connectionName, e.getStatusCode());
+			throw new RuntimeException("Failed to list Fabric network connections", e);
+		} catch (RestClientException | JsonProcessingException e) {
+			log.error("Failed to read Fabric network connections for {}: {}", connectionName, e.getClass().getSimpleName());
+			throw new RuntimeException("Failed to read Fabric network connections", e);
 		}
 	}
 
