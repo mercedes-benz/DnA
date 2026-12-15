@@ -22,7 +22,7 @@ public class DdxMirroredCatalogProductCustomRepositoryImpl
     @Override
     public Optional<DdxMirroredCatalogProductNsql> findByCatalogName(String dataProductName) {
         String sql = "SELECT * FROM ddx_mirrored_catalog_product_nsql" +
-                     " WHERE data ->> 'dataProductName' = :dataProductName";
+                     " WHERE data ->> 'dataProductName' = :dataProductName LIMIT 1";
         try {
             DdxMirroredCatalogProductNsql result = (DdxMirroredCatalogProductNsql) em
                 .createNativeQuery(sql, DdxMirroredCatalogProductNsql.class)

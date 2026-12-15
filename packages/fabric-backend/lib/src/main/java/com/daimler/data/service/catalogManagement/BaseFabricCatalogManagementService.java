@@ -57,9 +57,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.openmetadata.client.model.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -2045,6 +2047,13 @@ public class BaseFabricCatalogManagementService extends BaseCommonService<Fabric
                     org.springframework.http.HttpStatus.BAD_REQUEST);
         }
 
+        if (mirroredCatalogCustomRepo.findByCatalogName(request.getDataProductName()).isPresent()) {
+            log.warn("Mirrored catalog already exists for data product: {}", request.getDataProductName());
+            throw new RuntimeException("Mirrored catalog already exists for data product: " + request.getDataProductName(),
+                    HttpClientErrorException.create(org.springframework.http.HttpStatus.CONFLICT, "Conflict",
+                            new HttpHeaders(), new byte[0], null));
+        }
+
         Map<String, String> uiliciousResponse = callUiliciousForMirroredCatalog(request, true);
 
         log.info("got the response from UiLicious for mirrored catalog creation");
@@ -2259,12 +2268,17 @@ public class BaseFabricCatalogManagementService extends BaseCommonService<Fabric
             networkConnectionName = networkConnectionDetails.getDisplayName();
             networkConnectionId = networkConnectionDetails.getId();
 
-            log.info("Created network connection with name: {} and id: {}", networkConnectionName, networkConnectionId);
+            if (networkConnectionDetails.isExisting()) {
+                log.info("Reusing existing Fabric network connection {} ({}) for storage account {}",
+                        networkConnectionName, networkConnectionId, request.getStorageAccountUrl());
+            } else {
+                log.info("Created network connection with name: {} and id: {}", networkConnectionName, networkConnectionId);
 
-            boolean flag =fabricWorkspaceClient.grantPermissionToNetworkConnection(networkConnectionId);
-            if (!flag) {
-                log.error("Failed to grant permission to network connection with id: {} and storage account: {}", networkConnectionId,request.getStorageAccountUrl());
-                throw new RuntimeException("Failed to grant permission to network connection for storage account: " + request.getStorageAccountUrl());
+                boolean flag =fabricWorkspaceClient.grantPermissionToNetworkConnection(networkConnectionId);
+                if (!flag) {
+                    log.error("Failed to grant permission to network connection with id: {} and storage account: {}", networkConnectionId,request.getStorageAccountUrl());
+                    throw new RuntimeException("Failed to grant permission to network connection for storage account: " + request.getStorageAccountUrl());
+                }
             }
         }
 
