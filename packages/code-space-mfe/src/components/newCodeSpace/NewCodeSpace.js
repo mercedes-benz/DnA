@@ -853,6 +853,7 @@ const NewCodeSpace = (props) => {
   };
 
   const createCodeSpace = () => {
+
     const recipe = recipesMaster.find((item) => item.id === recipeValue);
     const isPublicRecipeChoosen = recipe?.aliasId && recipe?.aliasId?.startsWith('public');
 
@@ -1875,7 +1876,7 @@ const NewCodeSpace = (props) => {
                           <input
                             type="radio"
                             className="ff-only"
-                            value="false"
+                                                       value="false"
                             name="enableDeployApproval"
                             defaultChecked={enableDeployApproval === false}
                             onChange={() => {setEnableDeployApproval(false)}}

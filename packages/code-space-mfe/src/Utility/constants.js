@@ -64,4 +64,16 @@ export const HTTP_METHOD = {
   
   export const CODE_SPACE_STATUS = ['DRAFT', 'PUBLISHED']; 
   export const CODE_SPACE_DISABLE_DNA_PROTECT = ['PUBLISHED', 'ACCEPTED', 'REQUESTED'];
-  export const CODE_SPACE_TITLE = 'Authorization Configuration'; 
+  export const CODE_SPACE_TITLE = 'Authorization Configuration';
+
+export const GRAFANA_DASHBOARD_PARAMS = {
+  FROM: 'now-15m',
+  TO: 'now',
+  TIMEZONE: 'browser',
+  SEARCH: '',
+};
+
+export const GRAFANA_DEPLOYMENT_ENVIRONMENTS = {
+  INT: 'int',
+  PROD: 'prod',
+};

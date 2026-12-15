@@ -81,6 +81,45 @@ const DeployModal = (props) => {
     setAcceptContinueCodingOnDeployment(e.target.checked);
   };
 
+  const isFirstDeployment = () => {
+    const intDeploymentUrl = projectDetails?.intDeploymentDetails?.deploymentUrl;
+    const prodDeploymentUrl = projectDetails?.prodDeploymentDetails?.deploymentUrl;
+    console.log('intDeploymentUrl:', intDeploymentUrl, 'prodDeploymentUrl:', prodDeploymentUrl);
+    const hasUrl = (deploymentUrl) =>
+      deploymentUrl != null && deploymentUrl !== '' && deploymentUrl !== 'null';
+
+    return !hasUrl(intDeploymentUrl) && !hasUrl(prodDeploymentUrl);
+  };
+
+  const onboardGrafanaForFirstDeployment = () => {
+    if (!isFirstDeployment()) return;
+
+    CodeSpaceApiClient.submitGrafanaDashboardRequest({
+      project_name: projectDetails?.projectName,
+      'user_emails[]': props?.userInfo?.email ? [props.userInfo.email] : [],
+      'workspace_ids[]': props.codeSpaceData?.workspaceId ? [props.codeSpaceData.workspaceId] : [],
+    })
+      .then((response) => {
+        const dashboardData = response?.data;
+        if (dashboardData?.dashboard_uid) {
+          projectDetails.grafanaDashboardUid = dashboardData.dashboard_uid;
+        }
+        if (props.codeSpaceData?.workspaceOwner) {
+          const isOnboarded =
+            dashboardData?.isGrafanaOnboarded === true ||
+            dashboardData?.is_onboarded === true ||
+            dashboardData?.onboarded === true;
+
+          if (isOnboarded) {
+            props.codeSpaceData.workspaceOwner.isGrafanaOnboarded = true;
+          }
+        }
+      })
+      .catch((error) => {
+        console.log('Grafana dashboard onboarding API error:', error);
+      });
+  };
+
   const onDeployEnvironmentChange = (evnt) => {
     const deployEnv = evnt.currentTarget.value.trim();
     setDeployEnvironment(deployEnv);
@@ -113,6 +152,8 @@ const DeployModal = (props) => {
   };
 
   const proceedWithDeployment = () => {
+    onboardGrafanaForFirstDeployment();
+
     const deployRequest = {
       targetEnvironment: version?.length
         ? buildEnvironment === 'staging'
