@@ -41,6 +41,10 @@ const ContextMenu = (props) => {
   const [showRestartModal, setShowRestartModal] = useState(false);
   const [showDeployedAppConfigModal, setShowDeployedAppConfigModal] = useState(false);
   const [isStaging, setIsStaging] = useState(false);
+  const [grafanaDashboardUid, setGrafanaDashboardUid] = useState(projectDetails?.grafanaDashboardUid);
+  const [grafanaOnboarded, setGrafanaOnboarded] = useState(
+    codeSpace?.workspaceOwner?.isGrafanaOnboarded === true,
+  );
 
   const intDeployingInProgress =
     intDeploymentDetails?.lastDeploymentStatus === 'DEPLOY_REQUESTED' ||
@@ -202,7 +206,7 @@ const ContextMenu = (props) => {
       }
     };
 
-    const openDashboard = (dashboardUid) => {
+    const openDashboard = (dashboardUid, dashboardTab) => {
       const dashboardUrl = dashboardHost && dashboardUid && projectName
         ? `${dashboardHost}/d/${encodeURIComponent(dashboardUid)}/${encodeURIComponent(projectName.toLowerCase())}`
         : '';
@@ -210,22 +214,36 @@ const ContextMenu = (props) => {
       const finalDashboardUrl = withEnvironmentParams(dashboardUrl);
 
       if (!finalDashboardUrl) {
+        dashboardTab?.close();
         Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
         return;
       }
 
-      const dashboardTab = window.open(finalDashboardUrl, '_blank');
+      if (dashboardTab) {
+        dashboardTab.location.href = finalDashboardUrl;
+        return;
+      }
 
-      if (!dashboardTab) {
+      if (!window.open(finalDashboardUrl, '_blank')) {
         Notification.show('The Grafana dashboard popup was blocked. Please allow popups and try again.', 'alert');
       }
     };
 
-    if (projectDetails?.grafanaDashboardUid) {
-      openDashboard(projectDetails.grafanaDashboardUid);
+    const existingDashboardUid = projectDetails?.grafanaDashboardUid || grafanaDashboardUid;
+    const needsGrafanaOnboarding = !isGrafanaOnboarded || !existingDashboardUid;
+
+    if (!needsGrafanaOnboarding) {
+      openDashboard(existingDashboardUid);
       return;
     }
 
+    // Open synchronously from the click handler so the browser does not block
+    // navigation after the onboarding request resolves.
+    const dashboardTab = window.open('', '_blank');
+    if (dashboardTab) {
+      dashboardTab.document.title = 'Grafana';
+      dashboardTab.document.body.textContent = 'Preparing your Grafana dashboard, please wait...';
+    }
     CodeSpaceApiClient.submitGrafanaDashboardRequest({
       project_name: projectName,
       'user_emails[]': props?.userInfo?.email ? [props.userInfo.email] : [],
@@ -235,26 +253,50 @@ const ContextMenu = (props) => {
         console.log('Grafana dashboard API response:', response);
 
         const dashboardData = response?.data;
+        const dashboardUid = dashboardData?.dashboard_uid;
+        const isOnboarded =
+          dashboardData?.isGrafanaOnboarded === true ||
+          dashboardData?.is_onboarded === true ||
+          dashboardData?.onboarded === true ||
+          Boolean(dashboardUid);
 
-        if (dashboardData?.dashboard_url) {
+        if (dashboardUid) {
+          projectDetails.grafanaDashboardUid = dashboardUid;
+          setGrafanaDashboardUid(dashboardUid);
+        }
+
+        if (isOnboarded && codeSpace?.workspaceOwner) {
+          codeSpace.workspaceOwner.isGrafanaOnboarded = true;
+          setGrafanaOnboarded(true);
+        }
+
+        if (dashboardUid) {
+          openDashboard(dashboardUid, dashboardTab);
+        } else if (dashboardData?.dashboard_url) {
           const finalDashboardUrl = withEnvironmentParams(dashboardData.dashboard_url);
           if (!finalDashboardUrl) {
+            dashboardTab?.close();
             Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
             return;
           }
 
-          const dashboardTab = window.open(finalDashboardUrl, '_blank');
           if (!dashboardTab) {
             Notification.show('The Grafana dashboard popup was blocked. Please allow popups and try again.', 'alert');
+          } else {
+            dashboardTab.location.href = finalDashboardUrl;
           }
-        } else if (dashboardData?.dashboard_uid) {
-          openDashboard(dashboardData.dashboard_uid);
         } else {
+          dashboardTab?.close();
           Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
+        }
+
+        if (isOnboarded) {
+          props.onGetCodespaceData?.();
         }
       })
       .catch((error) => {
         console.log('Grafana dashboard API error:', error);
+        dashboardTab?.close();
         Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
       });
   };
@@ -282,7 +324,8 @@ const ContextMenu = (props) => {
     window.open(`${window.location.pathname}#/codespaces/codespace/securityconfig/${props?.codeSpace?.id}?name=${projectDetails?.projectName}?intIAM=${projectDetails?.intDeploymentDetails?.secureWithIAMRequired || false}?intDna=${projectDetails?.intDeploymentDetails?.secureWithDnaRequired || false}?prodIAM=${projectDetails?.prodDeploymentDetails?.secureWithIAMRequired || false}?prodDna=${projectDetails?.prodDeploymentDetails?.secureWithDnaRequired || false}`, '_blank');
   }
 
-  const isGrafanaOnboarded = codeSpace?.workspaceOwner?.isGrafanaOnboarded === true;
+  const isGrafanaOnboarded =
+    codeSpace?.workspaceOwner?.isGrafanaOnboarded === true || grafanaOnboarded;
 
   return (
     <>
