@@ -110,7 +110,7 @@
         font-size: 13px;
         font-weight: 700;
         line-height: 1;
-        cursor: help;
+        cursor: default;
         vertical-align: middle;
 
         .grafanaTooltip {
@@ -164,6 +164,12 @@
         &:focus .grafanaTooltip {
             opacity: 1;
             visibility: visible;
+        }
+    }
+
+    .grafanaOnboarded {
+        .grafanaHelp {
+            display: none;
         }
     }
 }
