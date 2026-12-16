@@ -2384,6 +2384,9 @@ definitions:
         type: boolean
         description: "does the user have approver rights"
         default: false
+      isGrafanaOnboarded:
+        type: boolean
+        description: "whether the user is onboarded to Grafana"
       required:
         -id
         -gitUserName

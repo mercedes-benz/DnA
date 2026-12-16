@@ -31,10 +31,16 @@ public class GrafanaDashboardController {
     @GetMapping("/grafana-dashboard")
     public ResponseEntity<Map<String, Object>> getGrafanaDashboardData(
             @RequestParam(required = false, name = "project_name") String projectName,
-            @RequestParam(required = false, name = "user_emails[]") List<String> userEmails,
-            @RequestParam(required = false, name = "workspace_ids[]") List<String> workspaceIds) {
+            @RequestParam(required = false, name = "user_emails[]") List<String> userEmailsBracketed,
+            @RequestParam(required = false, name = "user_emails") List<String> userEmails,
+            @RequestParam(required = false, name = "workspace_ids[]") List<String> workspaceIdsBracketed,
+            @RequestParam(required = false, name = "workspace_ids") List<String> workspaceIdsPlain) {
 
-        GrafanaDashboardResponse responseBody = grafanaDashboardService.fetchDashboardData(projectName, userEmails, workspaceIds);
+        List<String> resolvedUserEmails = mergeParameterValues(userEmails, userEmailsBracketed);
+        List<String> resolvedWorkspaceIds = mergeParameterValues(workspaceIdsPlain, workspaceIdsBracketed);
+
+        GrafanaDashboardResponse responseBody = grafanaDashboardService.fetchDashboardData(
+                projectName, resolvedUserEmails, resolvedWorkspaceIds);
 
         if (responseBody == null) {
             Map<String, Object> emptyResponse = new HashMap<>();
@@ -44,6 +50,8 @@ public class GrafanaDashboardController {
             emptyResponse.put("dashboard_created", false);
             emptyResponse.put("permissions_updated_for", new ArrayList<>());
             emptyResponse.put("not_onboarded_users", new ArrayList<>());
+            emptyResponse.put("external_call_status", "NO_RESPONSE_OBJECT");
+            emptyResponse.put("external_call_error", "The application did not receive a Grafana dashboard response.");
             return ResponseEntity.ok(emptyResponse);
         }
 
@@ -54,6 +62,19 @@ public class GrafanaDashboardController {
         responseMap.put("dashboard_created", responseBody.getDashboardCreated());
         responseMap.put("permissions_updated_for", responseBody.getPermissionsUpdatedFor());
         responseMap.put("not_onboarded_users", responseBody.getNotOnboardedUsers());
+        responseMap.put("external_call_status", responseBody.getExternalCallStatus());
+        responseMap.put("external_call_error", responseBody.getExternalCallError());
         return ResponseEntity.ok(responseMap);
+    }
+
+    private List<String> mergeParameterValues(List<String> plain, List<String> bracketed) {
+        List<String> merged = new ArrayList<>();
+        if (plain != null) {
+            merged.addAll(plain);
+        }
+        if (bracketed != null) {
+            merged.addAll(bracketed);
+        }
+        return merged;
     }
 }

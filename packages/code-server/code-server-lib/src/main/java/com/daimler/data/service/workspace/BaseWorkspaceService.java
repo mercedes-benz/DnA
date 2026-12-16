@@ -903,6 +903,7 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 			if (dashboardUid != null && entity.getData() != null
 					&& entity.getData().getProjectDetails() != null) {
 				entity.getData().getProjectDetails().setGrafanaDashboardUid(dashboardUid);
+				jpaRepo.saveAndFlush(entity);
 			}
 			responseVO.setData(workspaceAssembler.toVo(entity));
 			responseVO.setErrors(new ArrayList<>());
@@ -1124,6 +1125,7 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 			 if (dashboardUid != null && entity.getData() != null
 					 && entity.getData().getProjectDetails() != null) {
 				 entity.getData().getProjectDetails().setGrafanaDashboardUid(dashboardUid);
+				 jpaRepo.saveAndFlush(entity);
 			 }
 			 responseVO.setData(workspaceAssembler.toVo(entity));
 			 responseVO.setErrors(new ArrayList<>());
@@ -1558,52 +1560,24 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 			 ownerEntity.getData().getProjectDetails().setProjectCollaborators(ownerCollab);
 			 entities.add(ownerEntity);
 			 jpaRepo.saveAllAndFlush(entities);
-			 CodeServerWorkspaceNsql savedOwnerEntity = workspaceCustomRepository.findbyProjectName(projectOwnerId, projectName);
-			 CodeServerWorkspaceVO savedOwnerVO = workspaceAssembler.toVo(savedOwnerEntity);
+
+			 // Onboard Grafana after the complete project workspace data is saved.
+			 // Persist the UID directly on every entity in this project creation transaction.
+			 String dashboardUid = onboardProjectDashboard(projectName);
+			 if (dashboardUid != null && !dashboardUid.trim().isEmpty()) {
+				 for (CodeServerWorkspaceNsql entityToUpdate : entities) {
+					 if (entityToUpdate != null && entityToUpdate.getData() != null
+						 && entityToUpdate.getData().getProjectDetails() != null) {
+						 entityToUpdate.getData().getProjectDetails().setGrafanaDashboardUid(dashboardUid.trim());
+					 }
+				 }
+				 jpaRepo.saveAllAndFlush(entities);
+			 }
+
 			 responseVO.setErrors(new ArrayList<>());
 			 responseVO.setWarnings(errors);
 			 responseVO.setSuccess("SUCCESS");
-			 responseVO.setData(savedOwnerVO);
-			 
-			 // onboard grafana dashboard for the project
-			 try {
-				 List<String> onboardUserEmails = new ArrayList<>();
-				 if (owner != null && owner.getEmail() != null && !owner.getEmail().trim().isEmpty()) {
-					 onboardUserEmails.add(owner.getEmail());
-				 }
-				 if (collabs != null) {
-					 for (UserInfoVO collaborator : collabs) {
-						 if (collaborator != null && collaborator.getEmail() != null
-								 && !collaborator.getEmail().trim().isEmpty()) {
-							 onboardUserEmails.add(collaborator.getEmail());
-						 }
-					 }
-				 }
-				 List<String> onboardWorkspaceIds = new ArrayList<>();
-				 onboardWorkspaceIds.add(ownerwsid);
-				 GrafanaDashboardResponse dashboardResponse = grafanaDashboardService.fetchDashboardData(
-						 projectName,
-						 onboardUserEmails,
-						 onboardWorkspaceIds
-				 );
-				 if (dashboardResponse != null) {
-					 log.info("Grafana dashboard onboarding completed for project {} workspace {}: dashboardCreated={}, dashboardUid={}",
-							 projectName, ownerwsid, dashboardResponse.getDashboardCreated(), dashboardResponse.getDashboardUid());
-					 if (savedOwnerEntity != null && savedOwnerEntity.getData() != null
-							 && savedOwnerEntity.getData().getProjectDetails() != null
-							 && dashboardResponse.getDashboardUid() != null
-							 && !dashboardResponse.getDashboardUid().trim().isEmpty()) {
-						 savedOwnerEntity.getData().getProjectDetails()
-								 .setGrafanaDashboardUid(dashboardResponse.getDashboardUid().trim());
-						 jpaRepo.saveAndFlush(savedOwnerEntity);
-					 }
-				 } else {
-					 log.info("Grafana dashboard onboarding returned no response for project {} workspace {}", projectName, ownerwsid);
-				 }
-			 } catch (Exception e) {
-				 log.warn("Grafana dashboard onboarding failed after successful workspace creation for project {} workspace {}: {}",
-						 projectName, ownerwsid, e.getMessage(), e);
-			 }
+			 responseVO.setData(workspaceAssembler.toVo(ownerEntity));
 
 			 return responseVO;
 		 } catch (Exception e) {
@@ -2181,6 +2155,19 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 				 String workspaceOwner = entity.getData().getWorkspaceOwner().getId();
 				 String projectOwner = entity.getData().getProjectDetails().getProjectOwner().getId();
 				 String projectName = entity.getData().getProjectDetails().getProjectName();
+				 String existingDashboardUid = entity.getData().getProjectDetails().getGrafanaDashboardUid();
+				 if (existingDashboardUid == null || existingDashboardUid.trim().isEmpty()) {
+					 String dashboardUid = onboardProjectDashboard(projectName, environment);
+					 if (dashboardUid != null && !dashboardUid.trim().isEmpty()) {
+						 entity.getData().getProjectDetails().setGrafanaDashboardUid(dashboardUid.trim());
+						 jpaRepo.saveAndFlush(entity);
+						 log.info("Grafana dashboard UID synchronized before deployment: project={}; workspaceId={}; dashboardUid={}",
+							 projectName, entity.getData().getWorkspaceId(), dashboardUid.trim());
+					 } else {
+						 log.warn("Grafana dashboard UID is still missing before deployment; deployment will continue: project={}; workspaceId={}",
+							 projectName, entity.getData().getWorkspaceId());
+					 }
+				 }
 				 CodeServerWorkspaceNsql ownerEntity = workspaceCustomRepository.findbyProjectName(projectOwner,
 						 projectName);
 				 cloudServiceProvider = ownerEntity.getData().getProjectDetails().getRecipeDetails().getCloudServiceProvider();
@@ -3139,6 +3126,17 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
   
 					 jpaRepo.save(collabEntity);
 					 workspaceCustomRepository.updateCollaboratorDetails(projectName, collaborator, false);
+
+					 // Synchronize Grafana for the complete project after adding the collaborator.
+					 String dashboardUid = onboardProjectDashboard(projectName);
+					 if (dashboardUid != null) {
+						 log.info("Grafana dashboard synchronized after adding collaborator {} to project {}: dashboardUid={}",
+							 userRequestDto.getEmail(), projectName, dashboardUid);
+					 } else {
+						 log.warn("Grafana dashboard synchronization returned no UID after adding collaborator {} to project {}",
+							 userRequestDto.getEmail(), projectName);
+					 }
+
 					 responseMessage.setSuccess("SUCCESS");
 				 
 			 } catch (Exception e) {
@@ -5314,11 +5312,79 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 		}
 	}
 
+	 private void updateGrafanaOnboardingFlags(GrafanaDashboardResponse dashboardResponse,
+			 List<CodeServerWorkspaceNsql> allEntities) {
+		 if (dashboardResponse == null || allEntities == null) {
+			 return;
+		 }
+
+		 Set<String> notOnboardedEmails = new HashSet<>();
+		 if (dashboardResponse.getNotOnboardedUsers() != null) {
+			 dashboardResponse.getNotOnboardedUsers().forEach(email -> {
+				 if (email != null && !email.trim().isEmpty()) {
+					 notOnboardedEmails.add(email.trim().toLowerCase());
+				 }
+			 });
+		 }
+
+		 Set<String> permissionsUpdatedEmails = new HashSet<>();
+		 if (dashboardResponse.getPermissionsUpdatedFor() != null) {
+			 dashboardResponse.getPermissionsUpdatedFor().forEach(email -> {
+				 if (email != null && !email.trim().isEmpty()) {
+					 permissionsUpdatedEmails.add(email.trim().toLowerCase());
+				 }
+			 });
+		 }
+
+		 List<CodeServerWorkspaceNsql> changedEntities = new ArrayList<>();
+		 for (CodeServerWorkspaceNsql workspaceEntity : allEntities) {
+			 if (workspaceEntity == null || workspaceEntity.getData() == null) {
+				 continue;
+			 }
+
+			 UserInfo workspaceOwner = workspaceEntity.getData().getWorkspaceOwner();
+			 if (updateGrafanaOnboardingFlag(workspaceOwner, notOnboardedEmails,
+				 permissionsUpdatedEmails)) {
+				 changedEntities.add(workspaceEntity);
+			 }
+		 }
+
+		 if (!changedEntities.isEmpty()) {
+			 jpaRepo.saveAllAndFlush(changedEntities);
+		 }
+	 }
+
+	 private boolean updateGrafanaOnboardingFlag(UserInfo user, Set<String> notOnboardedEmails,
+			 Set<String> permissionsUpdatedEmails) {
+		 if (user == null || user.getEmail() == null || user.getEmail().trim().isEmpty()) {
+			 return false;
+		 }
+
+		 String email = user.getEmail().trim().toLowerCase();
+		 Boolean newFlag = null;
+		 if (notOnboardedEmails.contains(email)) {
+			 newFlag = Boolean.FALSE;
+		 } else if (permissionsUpdatedEmails.contains(email)) {
+			 newFlag = Boolean.TRUE;
+		 }
+		 if (newFlag == null || Objects.equals(user.getIsGrafanaOnboarded(), newFlag)) {
+			 return false;
+		 }
+
+		 user.setIsGrafanaOnboarded(newFlag);
+		 return true;
+	 }
+
 	 private String onboardProjectDashboard(String projectName) {
+		 return onboardProjectDashboard(projectName, "int");
+	 }
+
+	 private String onboardProjectDashboard(String projectName, String environment) {
 		 try {
 			 List<CodeServerWorkspaceNsql> projectEntities = new ArrayList<>();
 			 Set<String> userEmails = new HashSet<>();
 			 Set<String> workspaceIds = new HashSet<>();
+			 Set<String> existingDashboardUids = new HashSet<>();
 
 			 List<CodeServerWorkspaceNsql> allEntities = workspaceCustomRepository.findAll();
 			 if (allEntities != null) {
@@ -5359,6 +5425,10 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 							 }
 						 }
 					 }
+					 if (details.getGrafanaDashboardUid() != null
+							 && !details.getGrafanaDashboardUid().trim().isEmpty()) {
+						 existingDashboardUids.add(details.getGrafanaDashboardUid().trim());
+					 }
 				 }
 			 }
 
@@ -5380,18 +5450,32 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 				 new ArrayList<>(userEmails),
 				 new ArrayList<>(workspaceIds)
 			 );
+			 updateGrafanaOnboardingFlags(dashboardResponse, allEntities);
+
+			 String dashboardUid = null;
 			 if (dashboardResponse == null || dashboardResponse.getDashboardUid() == null
 					 || dashboardResponse.getDashboardUid().trim().isEmpty()) {
+				 if (!existingDashboardUids.isEmpty()) {
+					 String existingDashboardUid = existingDashboardUids.iterator().next();
+					 for (CodeServerWorkspaceNsql workspaceEntity : projectEntities) {
+						 workspaceEntity.getData().getProjectDetails().setGrafanaDashboardUid(existingDashboardUid);
+					 }
+					 if (!projectEntities.isEmpty()) {
+						 jpaRepo.saveAllAndFlush(projectEntities);
+					 }
+					 log.info("Grafana dashboard onboarding API returned no UID; preserved existing UID={} for project={}",
+						 existingDashboardUid, projectName);
+					 return existingDashboardUid;
+				 }
 				 log.warn("Grafana dashboard onboarding completed without a dashboard UID: project={}; dashboardCreated={}; dashboardId={}; dashboardUid={}; response={}",
-					 projectName,
-					 dashboardResponse != null ? dashboardResponse.getDashboardCreated() : null,
-					 dashboardResponse != null ? dashboardResponse.getDashboardId() : null,
-					 dashboardResponse != null ? dashboardResponse.getDashboardUid() : null,
-					 dashboardResponse);
+						 projectName,
+						 dashboardResponse != null ? dashboardResponse.getDashboardCreated() : null,
+						 dashboardResponse != null ? dashboardResponse.getDashboardId() : null,
+						 dashboardResponse != null ? dashboardResponse.getDashboardUid() : null,
+						 dashboardResponse);
 				 return null;
 			 }
-
-			 String dashboardUid = dashboardResponse.getDashboardUid().trim();
+			 dashboardUid = dashboardResponse.getDashboardUid().trim();
 			 for (CodeServerWorkspaceNsql workspaceEntity : projectEntities) {
 				 workspaceEntity.getData().getProjectDetails().setGrafanaDashboardUid(dashboardUid);
 			 }
