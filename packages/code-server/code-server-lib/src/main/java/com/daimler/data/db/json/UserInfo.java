@@ -29,6 +29,10 @@ package com.daimler.data.db.json;
 
 import java.io.Serializable;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -36,6 +40,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class UserInfo implements Serializable{
 
 	private String id;
@@ -47,4 +52,12 @@ public class UserInfo implements Serializable{
 	private String gitUserName;
 	private Boolean isAdmin;
 	private Boolean isApprover;
+	@JsonProperty("isGrafanaOnboarded")
+	@JsonAlias({
+    "grafanaOnboarded",
+    "grafanaProdOnboarded",
+    "grafanaStagingOnboarded",
+    "grafanaIntOnboarded"
+	})
+	private Boolean isGrafanaOnboarded;
 }
