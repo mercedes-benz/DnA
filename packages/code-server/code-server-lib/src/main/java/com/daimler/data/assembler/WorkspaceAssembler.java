@@ -33,6 +33,7 @@
  import java.util.List;
  
  import org.springframework.beans.BeanUtils;
+ import org.springframework.beans.factory.annotation.Autowired;
  import org.springframework.beans.factory.annotation.Value;
  import org.springframework.stereotype.Component;
  import java.util.Objects;
@@ -57,6 +58,7 @@
  import com.daimler.data.db.json.CodespaceSecurityRole;
  import com.daimler.data.db.json.CodespaceSecurityUserRoleMap;
  import com.daimler.data.db.json.UserInfo;
+ import com.daimler.data.db.repo.workspace.WorkspaceRepository;
  import com.daimler.data.dto.CodespaceResourceExemptionDto;
  import com.daimler.data.dto.CodespaceSecurityConfigDto;
  import com.daimler.data.dto.workspace.CodeServerDeploymentDetailsVO;
@@ -95,6 +97,9 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
  @Slf4j
  @Component
  public class WorkspaceAssembler implements GenericAssembler<CodeServerWorkspaceVO, CodeServerWorkspaceNsql> {
+
+	 @Autowired
+	 private WorkspaceRepository workspaceRepository;
  
 	 @Value("${codeServer.env.value}")
 	 private String codeServerEnvValue;
@@ -113,7 +118,14 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
 			 vo.setIsAdmin(userInfo.getIsAdmin() != null ? userInfo.getIsAdmin() : Boolean.FALSE);
 			 vo.setIsApprover(userInfo.getIsApprover() != null ? userInfo.getIsApprover() : Boolean.FALSE);
 			 if (includeGrafanaFlags) {
-				vo.setIsGrafanaOnboarded(userInfo.getIsGrafanaOnboarded());
+				Boolean onboarded = userInfo.getIsGrafanaOnboarded();
+				String userId = userInfo.getId() == null ? "" : userInfo.getId().trim().toLowerCase(java.util.Locale.ROOT);
+				String email = userInfo.getEmail() == null ? "" : userInfo.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+				if (!Boolean.TRUE.equals(onboarded) && (!userId.isEmpty() || !email.isEmpty())
+						&& workspaceRepository.isGrafanaOnboarded(userId, email)) {
+					onboarded = true;
+				}
+				vo.setIsGrafanaOnboarded(onboarded);
 			 } else {
 				vo.setIsGrafanaOnboarded(null);
 			 }

@@ -5314,26 +5314,49 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 
 	 private void updateGrafanaOnboardingFlags(GrafanaDashboardResponse dashboardResponse,
 			 List<CodeServerWorkspaceNsql> allEntities) {
-		 if (dashboardResponse == null || allEntities == null) {
+		 if (allEntities == null) {
 			 return;
 		 }
 
-		 Set<String> notOnboardedEmails = new HashSet<>();
-		 if (dashboardResponse.getNotOnboardedUsers() != null) {
+		 Set<String> grafanaNotOnboardedEmails = new HashSet<>();
+		 if (dashboardResponse != null && dashboardResponse.getNotOnboardedUsers() != null) {
 			 dashboardResponse.getNotOnboardedUsers().forEach(email -> {
 				 if (email != null && !email.trim().isEmpty()) {
-					 notOnboardedEmails.add(email.trim().toLowerCase());
+					 grafanaNotOnboardedEmails.add(email.trim().toLowerCase(java.util.Locale.ROOT));
 				 }
 			 });
 		 }
 
 		 Set<String> permissionsUpdatedEmails = new HashSet<>();
-		 if (dashboardResponse.getPermissionsUpdatedFor() != null) {
+		 if (dashboardResponse != null && dashboardResponse.getPermissionsUpdatedFor() != null) {
 			 dashboardResponse.getPermissionsUpdatedFor().forEach(email -> {
 				 if (email != null && !email.trim().isEmpty()) {
-					 permissionsUpdatedEmails.add(email.trim().toLowerCase());
+					 permissionsUpdatedEmails.add(email.trim().toLowerCase(java.util.Locale.ROOT));
 				 }
 			 });
+		 }
+
+		 // Carry a known user status across every workspace copy of that user.
+		 Set<String> onboardedIds = new HashSet<>();
+		 Set<String> onboardedEmails = new HashSet<>();
+		 Set<String> explicitlyNotOnboardedIds = new HashSet<>();
+		 Set<String> notOnboardedIds = new HashSet<>();
+		 Set<String> storedNotOnboardedEmails = new HashSet<>();
+		 for (CodeServerWorkspaceNsql workspaceEntity : allEntities) {
+			 for (UserInfo user : grafanaUsers(workspaceEntity)) {
+				 if (user == null) continue;
+				 String id = user.getId() == null ? "" : user.getId().trim().toLowerCase(java.util.Locale.ROOT);
+				 String email = user.getEmail() == null ? "" : user.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+				 if (grafanaNotOnboardedEmails.contains(email)) {
+					 if (!id.isEmpty()) explicitlyNotOnboardedIds.add(id);
+				 } else if (permissionsUpdatedEmails.contains(email) || Boolean.TRUE.equals(user.getIsGrafanaOnboarded())) {
+					 if (!id.isEmpty()) onboardedIds.add(id);
+					 if (!email.isEmpty()) onboardedEmails.add(email);
+				 } else if (Boolean.FALSE.equals(user.getIsGrafanaOnboarded())) {
+					 if (!id.isEmpty()) notOnboardedIds.add(id);
+					 if (!email.isEmpty()) storedNotOnboardedEmails.add(email);
+				}
+			 }
 		 }
 
 		 List<CodeServerWorkspaceNsql> changedEntities = new ArrayList<>();
@@ -5342,9 +5365,13 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 				 continue;
 			 }
 
-			 UserInfo workspaceOwner = workspaceEntity.getData().getWorkspaceOwner();
-			 if (updateGrafanaOnboardingFlag(workspaceOwner, notOnboardedEmails,
-				 permissionsUpdatedEmails)) {
+			 boolean changed = false;
+			 for (UserInfo user : grafanaUsers(workspaceEntity)) {
+				 changed |= updateGrafanaOnboardingFlag(user, grafanaNotOnboardedEmails,
+					 permissionsUpdatedEmails, explicitlyNotOnboardedIds, onboardedIds, onboardedEmails,
+					 notOnboardedIds, storedNotOnboardedEmails);
+			 }
+			 if (changed) {
 				 changedEntities.add(workspaceEntity);
 			 }
 		 }
@@ -5354,18 +5381,36 @@ import com.daimler.data.dto.workspace.InitializeWorkspaceResponseVO;
 		 }
 	 }
 
+	 private List<UserInfo> grafanaUsers(CodeServerWorkspaceNsql workspace) {
+		 List<UserInfo> users = new ArrayList<>();
+		 if (workspace != null && workspace.getData() != null) {
+			 users.add(workspace.getData().getWorkspaceOwner());
+			 CodeServerProjectDetails project = workspace.getData().getProjectDetails();
+			 if (project != null) {
+				 users.add(project.getProjectOwner());
+				 if (project.getProjectCollaborators() != null) users.addAll(project.getProjectCollaborators());
+			 }
+		 }
+		 return users;
+	 }
+
 	 private boolean updateGrafanaOnboardingFlag(UserInfo user, Set<String> notOnboardedEmails,
-			 Set<String> permissionsUpdatedEmails) {
-		 if (user == null || user.getEmail() == null || user.getEmail().trim().isEmpty()) {
+			 Set<String> permissionsUpdatedEmails, Set<String> explicitlyNotOnboardedIds,
+			 Set<String> onboardedIds, Set<String> onboardedEmails,
+			 Set<String> notOnboardedIds, Set<String> previouslyNotOnboardedEmails) {
+		 if (user == null) {
 			 return false;
 		 }
 
-		 String email = user.getEmail().trim().toLowerCase();
+		 String email = user.getEmail() == null ? "" : user.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+		 String id = user.getId() == null ? "" : user.getId().trim().toLowerCase(java.util.Locale.ROOT);
 		 Boolean newFlag = null;
-		 if (notOnboardedEmails.contains(email)) {
+		 if (notOnboardedEmails.contains(email) || explicitlyNotOnboardedIds.contains(id)) {
 			 newFlag = Boolean.FALSE;
-		 } else if (permissionsUpdatedEmails.contains(email)) {
+		 } else if (permissionsUpdatedEmails.contains(email) || onboardedIds.contains(id) || onboardedEmails.contains(email)) {
 			 newFlag = Boolean.TRUE;
+		 } else if (notOnboardedIds.contains(id) || previouslyNotOnboardedEmails.contains(email)) {
+			 newFlag = Boolean.FALSE;
 		 }
 		 if (newFlag == null || Objects.equals(user.getIsGrafanaOnboarded(), newFlag)) {
 			 return false;
