@@ -57,9 +57,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.openmetadata.client.model.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -2045,6 +2047,40 @@ public class BaseFabricCatalogManagementService extends BaseCommonService<Fabric
                     org.springframework.http.HttpStatus.BAD_REQUEST);
         }
 
+        Optional<DdxMirroredCatalogProductNsql> existingOpt = mirroredCatalogCustomRepo.findByCatalogName(dataProductName);
+        if (existingOpt.isPresent()) {
+            DdxMirroredCatalogProductNsql existingEntity = existingOpt.get();
+            DdxMirroredCatalogProduct existingData = existingEntity.getData();
+            List<DdxGroupDetail> existingGroups = existingData.getDdxGroupDetails();
+            if (existingGroups != null && existingGroups.stream().anyMatch(group -> ddxGroup.equals(group.getGroupName()))) {
+                log.warn("Group {} already exists for data product {}", ddxGroup, dataProductName);
+                throw new RuntimeException("Mirrored catalog already exists for data product: " + dataProductName,
+                        HttpClientErrorException.create(org.springframework.http.HttpStatus.CONFLICT, "Conflict",
+                                new HttpHeaders(), new byte[0], null));
+            }
+
+            Map<String, String> uiliciousResponse = callUiliciousForMirroredCatalog(request, false);
+
+            DdxGroupDetail newGroupDetail = new DdxGroupDetail();
+            newGroupDetail.setGroupName(ddxGroup);
+            newGroupDetail.setGroupAddedStatus(ConstantsUtility.INPROGRESS_STATE);
+            newGroupDetail.setGrantPermissionStatus(ConstantsUtility.INPROGRESS_STATE);
+            newGroupDetail.setTestRunId(uiliciousResponse.get("testRunId"));
+            newGroupDetail.setMessage(ConstantsUtility.GROUP_ADDED_MESSAGE_IN_PROGRESS);
+            newGroupDetail.setAddedOn(new Date());
+            newGroupDetail.setUpdatedOn(new Date());
+
+            if (existingGroups == null) {
+                existingData.setDdxGroupDetails(new ArrayList<>());
+            }
+            existingData.getDdxGroupDetails().add(newGroupDetail);
+            existingEntity.setData(existingData);
+            mirroredCatalogRepo.save(existingEntity);
+
+            log.info("Added group {} to existing catalog {} with status {}", ddxGroup, catalogName, uiliciousResponse.get("groupAddedStatus"));
+            return buildMirroredCatalogResponse(existingData);
+        }
+
         Map<String, String> uiliciousResponse = callUiliciousForMirroredCatalog(request, true);
 
         log.info("got the response from UiLicious for mirrored catalog creation");
@@ -2259,12 +2295,17 @@ public class BaseFabricCatalogManagementService extends BaseCommonService<Fabric
             networkConnectionName = networkConnectionDetails.getDisplayName();
             networkConnectionId = networkConnectionDetails.getId();
 
-            log.info("Created network connection with name: {} and id: {}", networkConnectionName, networkConnectionId);
+            if (networkConnectionDetails.isExisting()) {
+                log.info("Reusing existing Fabric network connection {} ({}) for storage account {}",
+                        networkConnectionName, networkConnectionId, request.getStorageAccountUrl());
+            } else {
+                log.info("Created network connection with name: {} and id: {}", networkConnectionName, networkConnectionId);
 
-            boolean flag =fabricWorkspaceClient.grantPermissionToNetworkConnection(networkConnectionId);
-            if (!flag) {
-                log.error("Failed to grant permission to network connection with id: {} and storage account: {}", networkConnectionId,request.getStorageAccountUrl());
-                throw new RuntimeException("Failed to grant permission to network connection for storage account: " + request.getStorageAccountUrl());
+                boolean flag =fabricWorkspaceClient.grantPermissionToNetworkConnection(networkConnectionId);
+                if (!flag) {
+                    log.error("Failed to grant permission to network connection with id: {} and storage account: {}", networkConnectionId,request.getStorageAccountUrl());
+                    throw new RuntimeException("Failed to grant permission to network connection for storage account: " + request.getStorageAccountUrl());
+                }
             }
         }
 
