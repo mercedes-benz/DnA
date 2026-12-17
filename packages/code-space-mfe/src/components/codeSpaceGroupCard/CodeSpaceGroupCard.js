@@ -70,7 +70,7 @@ const CodeSpaceGroupCard = ({ group, userInfo, onStartStopCodeSpace, onShowDeplo
       <div className={classNames(Styles.groupBody)}>
         <div className={Styles.cardListContainer}>
           {group?.workspaces?.map((workspace) =>
-            <CodeSpaceGCard key={workspace?.workspaceId} codeSpace={workspace} userInfo={userInfo} onStartStopCodeSpace={onStartStopCodeSpace} onShowDeployModal={onShowDeployModal} onShowCodeSpaceOnBoard={onShowCodeSpaceOnBoard} onShowBlueprintModal={onShowBlueprintModal} onShowBuildModal={onShowBuildModal} />
+            <CodeSpaceGCard key={workspace?.workspaceId} codeSpace={workspace} userInfo={userInfo} onStartStopCodeSpace={onStartStopCodeSpace} onShowDeployModal={onShowDeployModal} onShowCodeSpaceOnBoard={onShowCodeSpaceOnBoard} onShowBlueprintModal={onShowBlueprintModal} onShowBuildModal={onShowBuildModal} onGetCodespaceData={onCodeSpaceDropped} />
           )}
         </div>
         <div className={Styles.btnContainer}>
