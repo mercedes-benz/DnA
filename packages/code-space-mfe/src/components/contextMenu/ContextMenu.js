@@ -11,14 +11,15 @@ import ProgressIndicator from '../../common/modules/uilab/js/src/progress-indica
 import { CodeSpaceApiClient } from '../../apis/codespace.api';
 import Notification from '../../common/modules/uilab/js/src/notification';
 import {
-  // buildLogViewURL,
-  // buildGitJobLogViewURL,
-  buildLogViewAWSURL,
-  buildGitJobLogViewAWSURL,
   buildGitUrl,
+  buildGitJobLogViewAWSURL,
 } from '../../Utility/utils';
 import DeployedAppConfigModal from '../deployedAppConfigModal/DeployedAppConfigModal';
 import { needsIntMigration } from '../intMigrationModal/IntMigrationModal';
+import {
+  GRAFANA_DASHBOARD_PARAMS,
+  GRAFANA_DEPLOYMENT_ENVIRONMENTS,
+} from '../../Utility/constants';
 
 const ContextMenu = (props) => {
   const codeSpace = props?.codeSpace;
@@ -35,11 +36,11 @@ const ContextMenu = (props) => {
   const [showProdActions, setShowProdActions] = useState(false);
   const [showDoraMetricsModal, setShowDoraMetricsModal] = useState(false);
   const [showVaultManagementModal, setShowVaultManagementModal] = useState(false);
-  const [isStaging, setIsStaging] = useState(false);
   const [showAuditLogsModal, setShowAuditLogsModal] = useState(false);
   const [env, setEnv] = useState('');
   const [showRestartModal, setShowRestartModal] = useState(false);
   const [showDeployedAppConfigModal, setShowDeployedAppConfigModal] = useState(false);
+  const [isStaging, setIsStaging] = useState(false);
 
   const intDeployingInProgress =
     intDeploymentDetails?.lastDeploymentStatus === 'DEPLOY_REQUESTED' ||
@@ -171,41 +172,90 @@ const ContextMenu = (props) => {
     setShowDoraMetricsModal(true);
   };
 
-  const handleApplicationLogsClick = () => {
+  const handleApplicationLogsClick = (deploymentEnvironment) => {
+    const environment = deploymentEnvironment === GRAFANA_DEPLOYMENT_ENVIRONMENTS.PROD
+      ? GRAFANA_DEPLOYMENT_ENVIRONMENTS.PROD
+      : GRAFANA_DEPLOYMENT_ENVIRONMENTS.INT;
     const projectName = projectDetails?.projectName;
-    const workspaceIds = [...new Set([codeSpace?.workspaceId, codeSpace?.id].filter(Boolean))];
-    const userEmails = [...new Set([
-      projectDetails?.projectOwner?.email,
-      ...(projectDetails?.projectCollaborators || []).map((collaborator) => collaborator?.email),
-      props?.userInfo?.email,
-    ].filter(Boolean))];
+    const dashboardHost = Envs.GRAFANA_DASHBOARD_BASE_URL?.replace(/\/$/, '');
+    const appName = projectName ? `${projectName.toLowerCase()}-${environment}` : '';
+    const namespace = environment === GRAFANA_DEPLOYMENT_ENVIRONMENTS.INT
+      ? `${Envs.CODESERVER_APP_NAMESPACE}-int`
+      : Envs.CODESERVER_APP_NAMESPACE;
 
-    const payload = {
-      project_name: projectName,
-      user_emails: userEmails,
-      workspace_ids: workspaceIds,
+    const withEnvironmentParams = (dashboardUrl) => {
+      if (!dashboardUrl) return '';
+
+      try {
+        const url = new URL(dashboardUrl, window.location.origin);
+        url.searchParams.set('orgId', Envs.GRAFANA_ORG_ID);
+        url.searchParams.set('from', GRAFANA_DASHBOARD_PARAMS.FROM);
+        url.searchParams.set('to', GRAFANA_DASHBOARD_PARAMS.TO);
+        url.searchParams.set('timezone', GRAFANA_DASHBOARD_PARAMS.TIMEZONE);
+        url.searchParams.set('var-app', appName);
+        url.searchParams.set('var-namespace', namespace);
+        url.searchParams.set('var-search', GRAFANA_DASHBOARD_PARAMS.SEARCH);
+        return url.toString();
+      } catch (error) {
+        console.log('Invalid Grafana dashboard URL:', error);
+        return '';
+      }
     };
 
-    console.log('Harbor dashboard API payload:', payload);
+    const openDashboard = (dashboardUid) => {
+      const dashboardUrl = dashboardHost && dashboardUid && projectName
+        ? `${dashboardHost}/d/${encodeURIComponent(dashboardUid)}/${encodeURIComponent(projectName.toLowerCase())}`
+        : '';
 
-    CodeSpaceApiClient.submitHarborDashboardRequest(payload)
-      .then((res) => {
-        const responseData = res?.data || {};
-        const dashboardUrl =
-          responseData?.url ||
-          responseData?.dashboard_url ||
-          responseData?.dashboardUrl ||
-          responseData?.data?.url ||
-          responseData?.data?.dashboard_url ||
-          responseData?.data?.dashboardUrl;
+      const finalDashboardUrl = withEnvironmentParams(dashboardUrl);
 
-        
-        console.log('Harbor dashboard URL:', dashboardUrl);
-        window.open(dashboardUrl, '_blank', 'noopener,noreferrer');
+      if (!finalDashboardUrl) {
+        Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
+        return;
+      }
+
+      const dashboardTab = window.open(finalDashboardUrl, '_blank');
+
+      if (!dashboardTab) {
+        Notification.show('The Grafana dashboard popup was blocked. Please allow popups and try again.', 'alert');
+      }
+    };
+
+    if (projectDetails?.grafanaDashboardUid) {
+      openDashboard(projectDetails.grafanaDashboardUid);
+      return;
+    }
+
+    CodeSpaceApiClient.submitGrafanaDashboardRequest({
+      project_name: projectName,
+      'user_emails[]': props?.userInfo?.email ? [props.userInfo.email] : [],
+      'workspace_ids[]': codeSpace?.workspaceId ? [codeSpace.workspaceId] : [],
+    })
+      .then((response) => {
+        console.log('Grafana dashboard API response:', response);
+
+        const dashboardData = response?.data;
+
+        if (dashboardData?.dashboard_url) {
+          const finalDashboardUrl = withEnvironmentParams(dashboardData.dashboard_url);
+          if (!finalDashboardUrl) {
+            Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
+            return;
+          }
+
+          const dashboardTab = window.open(finalDashboardUrl, '_blank');
+          if (!dashboardTab) {
+            Notification.show('The Grafana dashboard popup was blocked. Please allow popups and try again.', 'alert');
+          }
+        } else if (dashboardData?.dashboard_uid) {
+          openDashboard(dashboardData.dashboard_uid);
+        } else {
+          Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
+        }
       })
-      .catch((err) => {
-        console.error('Harbor dashboard API error:', err?.response || err);
-        Notification.show('Failed to fetch harbor dashboard data. Please try again later.', 'alert');
+      .catch((error) => {
+        console.log('Grafana dashboard API error:', error);
+        Notification.show('Grafana dashboard URL is unavailable. Please try again.', 'alert');
       });
   };
 
@@ -231,6 +281,8 @@ const ContextMenu = (props) => {
     }
     window.open(`${window.location.pathname}#/codespaces/codespace/securityconfig/${props?.codeSpace?.id}?name=${projectDetails?.projectName}?intIAM=${projectDetails?.intDeploymentDetails?.secureWithIAMRequired || false}?intDna=${projectDetails?.intDeploymentDetails?.secureWithDnaRequired || false}?prodIAM=${projectDetails?.prodDeploymentDetails?.secureWithIAMRequired || false}?prodDna=${projectDetails?.prodDeploymentDetails?.secureWithDnaRequired || false}`, '_blank');
   }
+
+  const isGrafanaOnboarded = codeSpace?.workspaceOwner?.isGrafanaOnboarded === true;
 
   return (
     <>
@@ -380,9 +432,7 @@ const ContextMenu = (props) => {
                 <li>
                   <a
                     target="_blank"
-                    href={
-                      buildGitJobLogViewAWSURL(intBuildDetails?.gitjobRunID)
-                    }
+                    href={buildGitJobLogViewAWSURL(intBuildDetails?.gitjobRunID)}
                     rel="noreferrer"
                   >
                     Last Build Logs{' '}
@@ -421,11 +471,26 @@ const ContextMenu = (props) => {
               {intDeploymentDetails?.lastDeploymentStatus && (
                 <li>
                   <span
+                    style={{ cursor: 'pointer' }}
                     onClick={() =>
-                      handleApplicationLogsClick()
+                      handleApplicationLogsClick(GRAFANA_DEPLOYMENT_ENVIRONMENTS.INT)
                     }
                   >
-                    Application Logs  <i className="icon mbc-icon new-tab" />
+                    Application Logs{' '}
+                    {!isGrafanaOnboarded && (
+                      <span
+                        className={Styles.grafanaHelp}
+                        tabIndex={0}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        ?
+                        <span className={Styles.grafanaTooltip}>
+                          <i className="icon mbc-icon info" />
+                          <span>As this is your first time onboarding to Grafana, please log in once using the link below. After you have successfully logged in, return and click the same link again to continue with the onboarding process.</span>
+                        </span>
+                      </span>
+                    )}{' '}
+                    <i className="icon mbc-icon new-tab" />
                   </span>
                 </li>
               )}
@@ -533,9 +598,7 @@ const ContextMenu = (props) => {
                 <li>
                   <a
                     target="_blank"
-                    href={
-                      buildGitJobLogViewAWSURL(prodBuildDetails?.gitjobRunID)
-                    }
+                    href={buildGitJobLogViewAWSURL(prodBuildDetails?.gitjobRunID)}
                     rel="noreferrer"
                   >
                     Last Build Logs{' '}
@@ -574,13 +637,26 @@ const ContextMenu = (props) => {
               {prodDeploymentDetails?.lastDeploymentStatus && (
                 <li>
                   <span
+                    style={{ cursor: 'pointer' }}
                     onClick={() =>
-                      handleApplicationLogsClick(
-                        buildLogViewAWSURL(prodDeployedUrl || projectDetails?.projectName.toLowerCase()),
-                      )
+                      handleApplicationLogsClick(GRAFANA_DEPLOYMENT_ENVIRONMENTS.PROD)
                     }
                   >
-                    Application Logs <i className="icon mbc-icon new-tab" />
+                    Application Logs{' '}
+                    {!isGrafanaOnboarded && (
+                      <span
+                        className={Styles.grafanaHelp}
+                        tabIndex={0}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        ?
+                        <span className={Styles.grafanaTooltip}>
+                          <i className="icon mbc-icon info" />
+                          <span>As this is your first time onboarding to Grafana, please log in once using the link below. After you have successfully logged in, return and click the same link again to continue with the onboarding process.</span>
+                        </span>
+                      </span>
+                    )}{' '}
+                    <i className="icon mbc-icon new-tab" />
                   </span>
                 </li>
               )}
@@ -714,7 +790,7 @@ const ContextMenu = (props) => {
           show={showDeployedAppConfigModal}
           content={
             <DeployedAppConfigModal
-              userInfo={props?.userInfo}
+              userInfo={props?.codeInfo}
               workspaceId={props?.codeSpace?.id}
               projectName={props?.codeSpace?.projectDetails?.projectName}
               deploymentDetails={isStaging ? props?.codeSpace?.projectDetails?.intDeploymentDetails : props?.codeSpace?.projectDetails?.prodDeploymentDetails}
