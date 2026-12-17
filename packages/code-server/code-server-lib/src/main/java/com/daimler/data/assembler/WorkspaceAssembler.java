@@ -33,6 +33,7 @@
  import java.util.List;
  
  import org.springframework.beans.BeanUtils;
+ import org.springframework.beans.factory.annotation.Autowired;
  import org.springframework.beans.factory.annotation.Value;
  import org.springframework.stereotype.Component;
  import java.util.Objects;
@@ -57,6 +58,7 @@
  import com.daimler.data.db.json.CodespaceSecurityRole;
  import com.daimler.data.db.json.CodespaceSecurityUserRoleMap;
  import com.daimler.data.db.json.UserInfo;
+ import com.daimler.data.db.repo.workspace.WorkspaceRepository;
  import com.daimler.data.dto.CodespaceResourceExemptionDto;
  import com.daimler.data.dto.CodespaceSecurityConfigDto;
  import com.daimler.data.dto.workspace.CodeServerDeploymentDetailsVO;
@@ -95,6 +97,9 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
  @Slf4j
  @Component
  public class WorkspaceAssembler implements GenericAssembler<CodeServerWorkspaceVO, CodeServerWorkspaceNsql> {
+
+	 @Autowired
+	 private WorkspaceRepository workspaceRepository;
  
 	 @Value("${codeServer.env.value}")
 	 private String codeServerEnvValue;
@@ -103,43 +108,39 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
 	 private String codeServerEnvValueAws;
  
 	 private UserInfoVO toUserInfoVO(UserInfo userInfo) {
+		 return toUserInfoVO(userInfo, false);
+	 }
+
+	 private UserInfoVO toUserInfoVO(UserInfo userInfo, boolean includeGrafanaFlags) {
 		 UserInfoVO vo = new UserInfoVO();
 		 if (userInfo != null) {
 			 BeanUtils.copyProperties(userInfo, vo);
-			 if(userInfo.getIsAdmin()!=null){
-				vo.setIsAdmin(userInfo.getIsAdmin());
-			 }
-			 else{
-				vo.setIsAdmin(false);
-			 }
-			 if(userInfo.getIsApprover()!=null){
-				vo.setIsApprover(userInfo.getIsApprover());
-			 }
-			 else{
-				vo.setIsApprover(false);
+			 vo.setIsAdmin(userInfo.getIsAdmin() != null ? userInfo.getIsAdmin() : Boolean.FALSE);
+			 vo.setIsApprover(userInfo.getIsApprover() != null ? userInfo.getIsApprover() : Boolean.FALSE);
+			 if (includeGrafanaFlags) {
+				Boolean onboarded = userInfo.getIsGrafanaOnboarded();
+				String userId = userInfo.getId() == null ? "" : userInfo.getId().trim().toLowerCase(java.util.Locale.ROOT);
+				String email = userInfo.getEmail() == null ? "" : userInfo.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+				if (!Boolean.TRUE.equals(onboarded) && (!userId.isEmpty() || !email.isEmpty())
+						&& workspaceRepository.isGrafanaOnboarded(userId, email)) {
+					onboarded = true;
+				}
+				vo.setIsGrafanaOnboarded(onboarded);
+			 } else {
+				vo.setIsGrafanaOnboarded(null);
 			 }
 		 }
 		 return vo;
 	 }
- 
+
 	 public UserInfo toUserInfo(UserInfoVO userInfo) {
 		 UserInfo entity = new UserInfo();
 		 if (userInfo != null) {
 			 BeanUtils.copyProperties(userInfo, entity);
-			 if(userInfo.isIsAdmin()!=null){
-				entity.setIsAdmin(userInfo.isIsAdmin());
-			 }
-			 else{
-				entity.setIsAdmin(false);
-			 }
-			 if(userInfo.isIsApprover()!=null){
-				entity.setIsApprover(userInfo.isIsApprover());
-			 }
-			 else{
-				entity.setIsApprover(false);
-			 }
+			 entity.setIsAdmin(userInfo.isIsAdmin() != null ? userInfo.isIsAdmin() : Boolean.FALSE);
+			 entity.setIsApprover(userInfo.isIsApprover() != null ? userInfo.isIsApprover() : Boolean.FALSE);
+			 entity.setIsGrafanaOnboarded(userInfo.isIsGrafanaOnboarded());
 		 }
-		
 		 return entity;
 	 }
  
@@ -780,8 +781,8 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
 						 vo.setIntiatedOn(isoFormat.parse(isoFormat.format(data.getIntiatedOn())));
 					 UserInfo codespaceUserDetails = data.getWorkspaceOwner();
 					 if (codespaceUserDetails != null) {
-						 UserInfoVO codespaceUser = this.toUserInfoVO(codespaceUserDetails);
-						 vo.setWorkspaceOwner(codespaceUser);
+							 UserInfoVO codespaceUser = this.toUserInfoVO(codespaceUserDetails, true);
+							 vo.setWorkspaceOwner(codespaceUser);
 					 }
 					 CodeServerProjectDetails projectDetails = data.getProjectDetails();
 					 CodeServerProjectDetailsVO projectDetailsVO = new CodeServerProjectDetailsVO();
@@ -831,6 +832,7 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
 						 projectDetailsVO.setRecipeDetails(recipeVO);
 						 projectDetailsVO.setProjectName(projectDetails.getProjectName());
 						 projectDetailsVO.setGitRepoName(projectDetails.getGitRepoName());
+						 projectDetailsVO.setGrafanaDashboardUid(projectDetails.getGrafanaDashboardUid());
 						 if(projectDetails.getProjectCreatedOn()!=null)
 							 projectDetailsVO.setProjectCreatedOn(isoFormat.parse(isoFormat.format(projectDetails.getProjectCreatedOn())));
 						 if (projectDetails.getSecurityConfig() != null) {
@@ -967,6 +969,7 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
 				// 	 projectDetails.setPublishedSecurityConfig(this.toSecurityConfig(codespacePublishSecurityConfigVo));
 				//  }
 				projectDetails.setRecipeName(projectDetailsVO.getRecipeName());
+				projectDetails.setGrafanaDashboardUid(projectDetailsVO.getGrafanaDashboardUid());
 				 data.setProjectDetails(projectDetails);
 				 entity.setData(data);
 			 }
@@ -1196,4 +1199,3 @@ import com.daimler.data.dto.workspace.DeploymentAuditVO;
 		 return vo;
 	 }
  }
- 
