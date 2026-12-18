@@ -49,4 +49,5 @@ export const Envs = {
   SECURITY_LEVELS: (getInjectedEnv('SECURITY_LEVELS') || process.env.SECURITY_LEVELS)?.split(',').map(s => s.trim()),
   TICKET_SUPPORT_URL: getInjectedEnv('TICKET_SUPPORT_URL') || process.env.TICKET_SUPPORT_URL,
   DDX_DP_APPROVAL_MAIL: getInjectedEnv('DDX_DP_APPROVAL_MAIL') || process.env.DDX_DP_APPROVAL_MAIL,
+  ADA_MAIL: getInjectedEnv('ADA_MAIL') || process.env.ADA_MAIL,
 };
