@@ -29,6 +29,7 @@ package com.daimler.data.db.repo.adaProjects;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.Collections;
@@ -47,6 +48,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 import com.daimler.data.assembler.ADAProjectsAssembler;
@@ -67,6 +69,9 @@ public class ADAProjectsCustomRepositoryImpl extends CommonDataRepositoryImpl<AD
 
 		@Autowired
 		private ADAProjectsAssembler adaProjectsAssembler;
+
+		@Value("${fabricWorkspaces.ada.extollo.allowedProjects:}")
+		private String allowedExtolloProjectsConfig;
 
 	// @Override
 	// public long getTotalCount(String userId) {
@@ -146,12 +151,13 @@ public class ADAProjectsCustomRepositoryImpl extends CommonDataRepositoryImpl<AD
 			List<Predicate> predicates = new ArrayList<>();
 
 			List<String> tenantTags = List.of("eXtollo");
-			List<String> allowedTenantProjects = List.of(
-					"xto-ap-01",
-					"xto-eu-451_eastus",
-					"xto-us-16",
-					"xto-us-10"
-			);
+			List<String> allowedTenantProjects = allowedExtolloProjectsConfig == null
+					? Collections.emptyList()
+					: Arrays.stream(allowedExtolloProjectsConfig.split(","))
+							.map(String::trim)
+							.filter(s -> !s.isEmpty())
+							.map(String::toLowerCase)
+							.collect(Collectors.toList());
 
 			Expression<String> tagsJson = cb.function("jsonb_extract_path_text", String.class,
 					cb.function("to_jsonb", Object.class, root.get("data")),
@@ -173,11 +179,15 @@ public class ADAProjectsCustomRepositoryImpl extends CommonDataRepositoryImpl<AD
 			}
 
 			Predicate notExcludedTenantProject = cb.and(tenantExclusionPredicates.toArray(new Predicate[0]));
-			Predicate isAllowedTenantProject = cb.or(
-					cb.trim(cb.lower(cb.coalesce(projectNameExpr, cb.literal("")))).in(allowedTenantProjects),
-					cb.trim(cb.lower(projectIdExpr)).in(allowedTenantProjects)
-			);
-			predicates.add(cb.or(notExcludedTenantProject, isAllowedTenantProject));
+			if (!allowedTenantProjects.isEmpty()) {
+				Predicate isAllowedTenantProject = cb.or(
+						cb.trim(cb.lower(cb.coalesce(projectNameExpr, cb.literal("")))).in(allowedTenantProjects),
+						cb.trim(cb.lower(projectIdExpr)).in(allowedTenantProjects)
+				);
+				predicates.add(cb.or(notExcludedTenantProject, isAllowedTenantProject));
+			} else {
+				predicates.add(notExcludedTenantProject);
+			}
 
 			if (projectName != null && !projectName.trim().isEmpty()) {
 				String loweredTerm = "%" + projectName.trim().toLowerCase() + "%";

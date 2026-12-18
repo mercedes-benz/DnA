@@ -102,6 +102,7 @@ fabricWorkspaces:
   ada:
     apiKey: ${ADA_API_KEY:XXXX}
     extollo.apiKey: ${EXTOLLO_API_KEY:XXXX}
+    extollo.allowedProjects: ${ADA_EXTOLLO_ALLOWED_PROJECTS:}
     spire.apiKey: ${SPIRE_API_KEY:XXXX}
     adp.apiKey: ${ADP_API_KEY:XXXX}
   azure:
