@@ -252,6 +252,15 @@ public class ADAProjectsController implements AdaProjectsApi{
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
 
+        if(projectId == null || body.getProjectID() == null || !projectId.equals(body.getProjectID())) {
+            log.warn("Project ID and the body project ID do not match: {} vs {}", projectId, body.getProjectID());
+            errors.add(new MessageDescription("Project with ID " + body.getProjectID() + " and path variable project ID " + projectId + " do not match"));
+            responseMessage.setErrors(errors);
+            responseMessage.setSuccess("BAD_REQUEST");
+            response.setResponses(responseMessage);
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
+
         ADAProjectDetailsVO existingADAProject = service.getByUniqueliteral("projectID",projectId);
         if (existingADAProject != null) {
 
