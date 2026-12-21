@@ -2,6 +2,9 @@
   "name": "code-space-mfe",
   "version": "1.11.1",
   "private": true,
+  "engines": {
+    "node": "26.15.1"
+  },
   "scripts": {
     "start": "env-cmd -f .env webpack server --config config/webpack.config.js",
     "build": "env-cmd -f .env webpack --config config/webpack.prod.config.js",

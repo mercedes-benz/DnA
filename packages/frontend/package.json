@@ -59,7 +59,7 @@
     "url": "https://github.com/mercedes-benz/DnA.git"
   },
     "engines": {
-      "node": ">=20.19.0",
+    "node": ">=26.15.1",
       "npm": ">=5.6.0"
     },
   "dependencies": {
