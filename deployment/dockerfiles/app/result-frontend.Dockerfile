@@ -1,4 +1,4 @@
-FROM node:20.19.0 as base
+FROM node:26.15.1 as base
 
 # Building the frontend
 WORKDIR /usr/src/packages/frontend
