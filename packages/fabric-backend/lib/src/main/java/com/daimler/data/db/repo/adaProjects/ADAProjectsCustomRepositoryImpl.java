@@ -29,6 +29,7 @@ package com.daimler.data.db.repo.adaProjects;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.Collections;
@@ -47,6 +48,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 import com.daimler.data.assembler.ADAProjectsAssembler;
@@ -67,6 +69,9 @@ public class ADAProjectsCustomRepositoryImpl extends CommonDataRepositoryImpl<AD
 
 		@Autowired
 		private ADAProjectsAssembler adaProjectsAssembler;
+
+		@Value("${fabricWorkspaces.ada.extollo.allowedProjects:}")
+		private String allowedExtolloProjectsConfig;
 
 	// @Override
 	// public long getTotalCount(String userId) {
@@ -145,12 +150,26 @@ public class ADAProjectsCustomRepositoryImpl extends CommonDataRepositoryImpl<AD
 			Root<ADAProjectsNsql> root = cq.from(ADAProjectsNsql.class);
 			List<Predicate> predicates = new ArrayList<>();
 
-			List<String> tenantTags = List.of("eXtollo"); 
-			
+			List<String> tenantTags = List.of("eXtollo");
+			List<String> allowedTenantProjects = allowedExtolloProjectsConfig == null
+					? Collections.emptyList()
+					: Arrays.stream(allowedExtolloProjectsConfig.split(","))
+							.map(String::trim)
+							.filter(s -> !s.isEmpty())
+							.map(String::toLowerCase)
+							.collect(Collectors.toList());
+
 			Expression<String> tagsJson = cb.function("jsonb_extract_path_text", String.class,
 					cb.function("to_jsonb", Object.class, root.get("data")),
 					cb.literal("tags"));
-			
+
+			Expression<String> projectNameExpr = cb.function("jsonb_extract_path_text", String.class,
+					root.get("data"), cb.literal("projectName"));
+			Expression<String> projectIdExpr = cb.coalesce(
+					cb.function("jsonb_extract_path_text", String.class,
+							root.get("data"), cb.literal("projectID")),
+					cb.literal(""));
+
 			List<Predicate> tenantExclusionPredicates = new ArrayList<>();
 			for (String tenantTag : tenantTags) {
 				Predicate notTenantProject = cb.not(
@@ -159,17 +178,21 @@ public class ADAProjectsCustomRepositoryImpl extends CommonDataRepositoryImpl<AD
 				tenantExclusionPredicates.add(notTenantProject);
 			}
 
-			predicates.add(cb.and(tenantExclusionPredicates.toArray(new Predicate[0])));
+			Predicate notExcludedTenantProject = cb.and(tenantExclusionPredicates.toArray(new Predicate[0]));
+			if (!allowedTenantProjects.isEmpty()) {
+				Predicate isAllowedTenantProject = cb.or(
+						cb.trim(cb.lower(cb.coalesce(projectNameExpr, cb.literal("")))).in(allowedTenantProjects),
+						cb.trim(cb.lower(projectIdExpr)).in(allowedTenantProjects)
+				);
+				predicates.add(cb.or(notExcludedTenantProject, isAllowedTenantProject));
+			} else {
+				predicates.add(notExcludedTenantProject);
+			}
 
 			if (projectName != null && !projectName.trim().isEmpty()) {
 				String loweredTerm = "%" + projectName.trim().toLowerCase() + "%";
-				Predicate name = cb.like(
-					cb.lower(cb.function("jsonb_extract_path_text", String.class,
-							root.get("data"), cb.literal("projectName"))),loweredTerm);
-				Predicate projectId = cb.like(
-					cb.lower(cb.coalesce(cb.function("jsonb_extract_path_text", String.class,
-							root.get("data"), cb.literal("projectID")),
-						cb.literal(""))),loweredTerm);
+				Predicate name = cb.like(cb.lower(projectNameExpr), loweredTerm);
+				Predicate projectId = cb.like(cb.lower(projectIdExpr), loweredTerm);
 				Predicate stakeholders = cb.like(
 					cb.lower(
 						cb.function("jsonb_extract_path_text", String.class,
