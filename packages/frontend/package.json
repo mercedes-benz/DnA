@@ -34,7 +34,7 @@
   "scripts": {
     "test": "jest",
     "test:update": "jest --updateSnapshot",
-    "start": "webpack serve --env build=dev",
+    "start": "webpack serve --env build=dev --host 0.0.0.0",
     "start:docker": "webpack-dev-server --env build=dev --env ENV_FILE=.docker.env",
     "start:legacy": "webpack-dev-server --env build=dev --env legacy=true",
     "build": "node --max_old_space_size=4096 node_modules/.bin/webpack --env build=prod --env verbose=false",
@@ -58,10 +58,11 @@
     "type": "git",
     "url": "https://github.com/mercedes-benz/DnA.git"
   },
-    "engines": {
-      "node": ">=20.19.0",
-      "npm": ">=5.6.0"
-    },
+  "packageManager": "yarn@1.22.22",
+  "engines": {
+    "node": "26.15.1",
+    "npm": ">=5.6.0"
+  },
   "dependencies": {
     "@emotion/react": "^11.10.4",
     "@emotion/styled": "^11.10.4",
@@ -183,7 +184,7 @@
     "webcrypto-shim": "0.1.7",
     "webpack": "5.92.1",
     "webpack-cli": "^4.7.2",
-    "webpack-dev-server": "^3.11.2",
+    "webpack-dev-server": "^4.15.2",
     "webpack-merge": "^5.8.0",
     "whatwg-fetch": "^3.0.0"
   },
@@ -192,3 +193,5 @@
     "@types/react-dom": "^18.0.4"
   }
 }
+
+ 
