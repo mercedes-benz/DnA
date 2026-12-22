@@ -59,7 +59,7 @@
     "url": "https://github.com/mercedes-benz/DnA.git"
   },
     "engines": {
-    "node": "26.15.1",
+    "node": ">=20.19.0",
       "npm": ">=5.6.0"
     },
   "dependencies": {
@@ -183,7 +183,7 @@
     "webcrypto-shim": "0.1.7",
     "webpack": "5.92.1",
     "webpack-cli": "^4.7.2",
-    "webpack-dev-server": "^4.15.2",
+    "webpack-dev-server": "^3.11.2",
     "webpack-merge": "^5.8.0",
     "whatwg-fetch": "^3.0.0"
   },
