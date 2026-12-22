@@ -2,7 +2,7 @@ spring:
   mvc.pathmatch.matching-strategy: ant_path_matcher
   application:
     name: dna-fabric-workspace-service
-    version: 1.8.8
+    version: 1.8.10
   profile:
     active: production
 
@@ -102,6 +102,7 @@ fabricWorkspaces:
   ada:
     apiKey: ${ADA_API_KEY:XXXX}
     extollo.apiKey: ${EXTOLLO_API_KEY:XXXX}
+    extollo.allowedProjects: ${ADA_EXTOLLO_ALLOWED_PROJECTS:XXXX}
     spire.apiKey: ${SPIRE_API_KEY:XXXX}
     adp.apiKey: ${ADP_API_KEY:XXXX}
   azure:
