@@ -15,7 +15,7 @@ buildscript {
     dependencies {
         classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
         //classpath("org.sonarsource.scanner.gradle:sonarqube-gradle-plugin:2.6.2")
-		classpath("org.sonarsource.scanner.gradle:sonarqube-gradle-plugin:3.2.0")
+		classpath("org.sonarsource.scanner.gradle:sonarqube-gradle-plugin:7.2.3.7755")
 		classpath("gradle.plugin.org.hidetake:gradle-swagger-generator-plugin:2.18.2")
 		classpath("com.commercehub:gradle-cucumber-jvm-plugin:0.14")
 		classpath("org.apache.maven.plugins:maven-dependency-plugin:3.1.2")
@@ -31,7 +31,6 @@ plugins {
     //id 'org.hidetake.swagger.generator' version '2.18.2'
     id "jacoco"
     //id "org.sonarqube" version "2.6.2"
-	id "org.sonarqube" version "3.2.0"
     //id 'com.commercehub.cucumber-jvm' version '0.13'
 	//id "io.freefair.lombok" version "4.1.6"
 }
@@ -782,8 +781,8 @@ sourceSets {
 //_____________ TEST CONFIG SETTINGS AREA __________________//
 test {
     reports {
-        junitXml.enabled = true
-        html.enabled = true
+        junitXml.required.set(true)
+        html.required.set(true)
     }
     testLogging { // Show that tests are run in the command-line output
         events 'passed' // 'started' is also an option
@@ -792,7 +791,7 @@ test {
 
 //Ensure that the HTML reports of unit and integration tests are written to different directories.
 tasks.withType(Test) {
-    reports.html.destination = file("${reporting.baseDir}/${name}")
+    reports.html.outputLocation.set(reporting.baseDirectory.dir(name))
 }
 
 
@@ -855,11 +854,11 @@ jacocoTestReport {
   }
 }
 */
-sonarqube {
+sonar {
     properties {
         property "sonar.projectName", "Data@MBC Backend"
         property "sonar.projectKey", "org.sonarqube:java-gradle-simple"
-        property "sonar.jacoco.reportPath", "${project.buildDir}/jacoco/test.exec"
+        property "sonar.jacoco.reportPath", layout.buildDirectory.file("jacoco/test.exec").get().asFile.absolutePath
     }
 }
 

@@ -10,4 +10,4 @@ bin
 #Ignore Application-Dev.yml
 /storage-lib/src/main/resources/application-dev.yml
 
-gradle-wrapper.jar
+!/gradle/wrapper/gradle-wrapper.jar
