@@ -23,7 +23,6 @@ buildscript {
     dependencies {
         classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
         classpath("gradle.plugin.org.hidetake:gradle-swagger-generator-plugin:2.19.2")
-		classpath("org.apache.maven.plugins:maven-dependency-plugin:3.1.2")
     }
 
 }

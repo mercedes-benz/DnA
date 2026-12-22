@@ -19,7 +19,6 @@ pluginManagement {
 
     plugins {
         id 'org.hidetake.swagger.generator' version '2.19.2'
-	  
     }
 }
 
