@@ -1,4 +1,5 @@
-FROM node:20.19.0 as base
+FROM node:26.15.1 as base
+RUN npm install -g yarn@1.22.22
 
 # Building the frontend
 WORKDIR /usr/src/packages/code-space-mfe
