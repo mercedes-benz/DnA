@@ -3,7 +3,7 @@
  *
  * This generated file contains a sample Java library project to get you started.
  * For more details take a look at the 'Building Java & JVM projects' chapter in the Gradle
- * User Manual available at https://docs.gradle.org/8.14.4/userguide/building_java_projects.html
+ * User Manual available at https://docs.gradle.org/8.10.2/userguide/building_java_projects.html
  */
 
 buildscript {
